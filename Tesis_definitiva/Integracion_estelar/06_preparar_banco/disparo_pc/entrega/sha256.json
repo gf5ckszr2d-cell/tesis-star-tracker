@@ -1,0 +1,7 @@
+{
+  "disparo_pc/hardware/tesis_definitiva.xsa": "51a71703899cd153f4c714a73a6686999ceed20341ff8641aec4b67701b5b1e2",
+  "disparo_pc/hardware/tesis_definitiva.bit": "5bc8cb786eb0038a91dd16c18d533d3a78dbd2fb7a62fd1deebbb7fee33901fc",
+  "disparo_pc/entrega/receptor_tesis_banco.elf": "9f1850ca2ff8b951cc14f53cfef7eb189e0b8f44ace35570749daa973061b3f6",
+  "vitis_fuentes/main.c": "60ec2cba55d02d00fa765f19bf08395b8324cce716f2cb9466c3fa7a7cee59ca",
+  "disparo_pc/entrega/ps7_init.tcl": "15e7c3231397a380d5a527c9d2d502cae2a5010b03c4fe2ce524f1178e54b96c"
+}
