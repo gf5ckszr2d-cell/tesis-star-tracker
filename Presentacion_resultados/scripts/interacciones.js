@@ -524,8 +524,8 @@
       s.selectAll(".rate-label").data(items).join("text").attr("x",12).attr("y",d=>y(d.label)+y.bandwidth()/2+4)
         .text(d=>d.label);
       s.selectAll(".rate-value").data(items).join("text").attr("x",d=>x(d.n)+7).attr("y",d=>y(d.label)+y.bandwidth()/2+4).text(d=>d.n);
-      s.append("line").attr("class","limit").attr("x1",x(80)).attr("x2",x(80)).attr("y1",26).attr("y2",173);
-      s.append("text").attr("class","threshold-label").attr("x",x(80)).attr("y",18).attr("text-anchor","middle").text("80 %");
+      s.append("line").attr("class","limit").attr("x1",x(90)).attr("x2",x(90)).attr("y1",26).attr("y2",173);
+      s.append("text").attr("class","threshold-label").attr("x",x(90)).attr("y",18).attr("text-anchor","middle").text("90 %");
       s.append("g").attr("transform","translate(0,182)").call(d3.axisBottom(x).ticks(5));
     } else {
       const x=d3.scaleLinear(spec.domain,[m.left,w-m.right]);

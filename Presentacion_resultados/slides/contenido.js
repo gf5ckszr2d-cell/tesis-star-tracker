@@ -81,7 +81,7 @@
   add("kpi","Indicadores del ensayo",group[1],"Tres indicadores para exactitud, disponibilidad de solución y procesamiento.",
     `<table class="kpi-table"><thead><tr><th>Indicador / exigencia</th><th>Qué mide</th><th>Criterio documentado</th></tr></thead><tbody>
     <tr><td>K1 · Exactitud<br><small>RF-06 · EF-06</small></td><td>Concordancia del cuaternión válido con la referencia angular del G5.</td><td><span class="num">≤ 1,00°</span><br>RMSE · LAP-01</td></tr>
-    <tr><td>K2 · Disponibilidad<br><small>RF-01 · RF-05 · RF-06</small></td><td>Proporción de peticiones que entregan una actitud marcada válida.</td><td><span class="num">≥ 80 %</span><br>Global · LAP-02</td></tr>
+    <tr><td>K2 · Disponibilidad<br><small>RF-01 · RF-05 · RF-06</small></td><td>Proporción de peticiones que entregan una actitud marcada válida.</td><td><span class="num">≥ 90 %</span><br>Global · LAP-02</td></tr>
     <tr><td>K3 · Latencia<br><small>RF-07 · EF-05</small></td><td>Tiempo desde imagen completa en BRAM hasta resultado TRIAD.</td><td><span class="num">≤ 5,00 ms</span><br>Por toma evaluable · LAP-03</td></tr></tbody></table>
     <p class="minor annotated raster-note">Umbrales de evaluación consignados en los tres LAP.</p>`,
     `Fuente · ${link("DoE-01 y tabla KPI",evidenceFile("Informes/DoE_01_y_tabla_KPI.md"))}`,"<p>K1 usa la referencia angular del generador. K2 cuenta las actitudes válidas sobre el total de peticiones. K3 evalúa el intervalo posterior a la captura.</p>");
@@ -108,7 +108,7 @@
     ${flow("lap2-flow",[["Petición","pose confirmada"],["Recepción","imagen y estado"],["Clasificación","válida o incidente","tdata"]])}
     ${math("K_2=100\\;\\frac{N_{\\text{actitudes válidas}}}{N_{\\text{peticiones ejecutadas}}}")}
     <div class="rail lap-validity"><span class="chip data">Válida</span><fieldset><legend>Inválida</legend><div class="rail"><span>Sin imagen</span><span>Sin respuesta</span><span>Actitud inválida</span></div></fieldset></div>
-    <span class="protocol-key">Criterio LAP · ≥ 80 %</span></div>
+    <span class="protocol-key">Meta actual · ≥ 90 %</span></div>
     ${lapRows(["Validez","Coincidencias"])}</div>`,
     `Fuente · ${link("Protocolo LAP-02 en Drive","https://drive.google.com/file/d/1n05LaWBMHW_THwlT494cA1oCSLmhWisd/view?usp=drivesdk")}`,
     "<p>El indicador cuenta la bandera de validez de la PL. Las peticiones sin imagen o sin solución permanecen en el total. El DoE-02 prevé 216 peticiones en seis rondas.</p>");
@@ -193,7 +193,7 @@
   add("resultados","Resultados del ensayo físico",group[5],`Lote piloto G5 · ${n} peticiones registradas.`,
     `<div class="metrics">
     <div><div class="metric-label">K1 · RMSE ANGULAR</div><div class="num">${f(rmse,3)}°</div><p class="minor">${valid} evaluables · criterio ≤ 1,00°</p></div>
-    <div><div class="metric-label">K2 · ACTITUD VÁLIDA</div><div class="num">${valid} %</div><p class="minor">${valid}/${n} · criterio ≥ 80 %</p></div>
+    <div><div class="metric-label">K2 · ACTITUD VÁLIDA</div><div class="num">${valid} %</div><p class="minor">${valid}/${n} · meta ≥ 90 % · <strong>En curso</strong></p></div>
     <div><div class="metric-label">K3 · MÁXIMO OBSERVADO</div><div class="num">${f(proc.max,3)} ms</div><p class="minor">Media ${f(proc.mean,3)} ms · criterio ≤ 5,00 ms</p></div></div>
     <div class="slide-tools" data-tabs="result">${button("Latencia",'data-show="latency" aria-pressed="true"')}${button("Error angular",'data-show="error" aria-pressed="false"')}${button("Validez",'data-show="validity" aria-pressed="false"')}</div>
     <div class="chart-layout"><figure><div class="chart" id="pilot-hist"></div><figcaption id="hist-caption"></figcaption></figure><figure><div class="chart" id="pilot-poses"></div><figcaption id="pose-caption">Poses del ensayo físico.</figcaption></figure></div>
