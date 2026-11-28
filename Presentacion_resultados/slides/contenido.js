@@ -1,5 +1,5 @@
 (() => {
-  const { f, flow, architecture, signals, bench, captureTimeline, angleComparison, acquisitionPeriods } = fig;
+  const { f, flow, signals, bench, captureTimeline, angleComparison, acquisitionPeriods } = fig;
   const { pilot, example, fpga, repeat, reconstruction } = ensayos;
   const optics=example.escena.optics;
   const [cx,cy]=reconstruction.centerQ8.map(value=>value/256);
@@ -23,9 +23,9 @@
       <p class="byline"><strong>Alexander Bolivar Huachaca</strong><br>Arty Z7-10 · OV7670 · Banco óptico G5</p></div>
       <figure><div id="hero-figure"></div><figcaption>Patrón de 48 fuentes · huella óptica del entorno G5</figcaption></figure></div>`);
 
-  add("arquitectura","De la imagen al cuaternión",group[0],"Seis etapas funcionales en una arquitectura de procesamiento integrada.",
-   `<figure>${architecture()}</figure><div class="arch-summary proof-line"><div><h3 id="arch-title">Adquisición</h3><p id="arch-detail" aria-live="polite"></p></div>
-   <button id="arch-more" type="button">Más detalles</button></div>`,
+  add("arquitectura","De la imagen al cuaternión",group[0],"",
+   `<figure id="architecture-circuit"></figure><div class="arch-summary proof-line"><div><h3 id="arch-title">Adquisición</h3><p id="arch-detail" aria-live="polite"></p></div>
+   <div class="arch-actions"><button id="arch-motion" type="button">Pausar ciclo</button><button id="arch-more" type="button">Más detalles</button></div></div>`,
    "Fuente RTL · top_star_tracker, top_captura_centroide, captura y bloques de identificación y TRIAD",
    "<p>La reconstrucción y la identificación corresponden a estados sucesivos del mismo bloque VHDL. La BRAM separa la captura del procesamiento. El bloque de salida serializa los resultados.</p>");
 

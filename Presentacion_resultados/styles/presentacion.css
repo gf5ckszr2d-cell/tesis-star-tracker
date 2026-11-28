@@ -140,7 +140,39 @@ a:hover{text-decoration:underline}
 .chapter span{color:var(--ref);font-family:var(--mono)}
 .proof-line{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
 .arch-summary{display:flex;justify-content:space-between;align-items:center;gap:14px}
-.arch-summary button{flex:none;font-size:17px;border-color:var(--data);color:var(--data)}
+.arch-actions{display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-end;flex:none}
+.arch-actions button{font-size:17px}
+#arch-more{border-color:var(--data);color:var(--data)}
+.circuit-board{stroke:var(--line);stroke-width:1.5}
+.circuit-card{fill:#0d1b2e;stroke:#334862;stroke-width:1.5}
+.diagram .circuit-title{font-size:18px}
+.diagram .circuit-subtitle,.diagram .circuit-caption{font-size:13px}
+.diagram .circuit-glyph{font-family:var(--mono);font-size:12px;font-weight:650}
+.circuit-icon,.circuit-track,.circuit-pulse{pointer-events:none}
+.circuit-icon :is(path,circle,rect){stroke-linecap:round;stroke-linejoin:round}
+.icon-plate{fill:#142b43;stroke:var(--blue);stroke-width:1.6}
+.icon-muted{fill:none;stroke:#40607a;stroke-width:1.2}
+.icon-accent{fill:none;stroke:var(--data);stroke-width:1.55}
+.icon-star{fill:var(--ref)}
+.icon-beam{fill:#2dd4bf33;opacity:.35}
+.icon-result{opacity:.85}
+.circuit-track{fill:none;stroke:#355677;stroke-width:2}
+.circuit-return{stroke-dasharray:5 6;stroke:#385471}
+.circuit-port{fill:#0d1b2e;stroke:#6595bd;stroke-width:1.5}
+.circuit-animating .flow-active .circuit-port{fill:var(--data);stroke:var(--data)}
+.circuit-animating .flow-active .circuit-card{fill:#142941}
+.diagram [role=button]:is(:hover,:focus-visible,[aria-pressed=true]) .circuit-card{stroke:var(--data);stroke-width:2.5}
+.packet-glow{fill:#2dd4bf33;filter:drop-shadow(0 0 5px var(--data))}
+.flow-packet:not(.packet-active){display:none}
+.flow-packet rect{fill:#103936;stroke:var(--data)}
+.flow-packet :is(path,circle){fill:none;stroke:#a2ffed;stroke-width:1.2}
+.diagram .flow-packet text{font:750 10px var(--mono);fill:#a2ffed}
+.circuit-animating .flow-active .icon-beam{animation:circuit-flash .8s ease-out}
+.circuit-animating .flow-active .icon-result{animation:circuit-reveal .95s ease-out}
+.circuit-animating .flow-active .icon-satellite{transform-box:fill-box;transform-origin:center;animation:circuit-attitude 1.4s ease-in-out}
+@keyframes circuit-flash{0%,80%{opacity:.2}24%{opacity:1}}
+@keyframes circuit-reveal{0%,12%{opacity:.15}80%,100%{opacity:1}}
+@keyframes circuit-attitude{0%{transform:rotate(-13deg)}68%{transform:rotate(13deg)}100%{transform:rotate(0deg)}}
 .reveal{touch-action:pan-y}
 [hidden]{display:none!important}
 [data-panel] {margin-top:14px}
@@ -159,6 +191,11 @@ dialog::backdrop{background:#050911bd}
 .presentation-full #exit-fullscreen{display:block;opacity:.25}
 .presentation-full #exit-fullscreen:is(:hover,:focus-visible),.fullscreen-fallback #exit-fullscreen{opacity:1}
 @media(max-width:520px){.deck-header,.deck-footer{gap:6px;font-size:11px}.brand{gap:4px}.brand img{width:20px}.deck-header nav{gap:3px}#index-list{columns:1}}
+@media screen and (max-aspect-ratio:4/5) and (max-width:700px){
+  body:not(.presentation-full) #architecture-circuit{max-width:460px;margin-inline:auto}
+  body:not(.presentation-full) .arch-summary{align-items:flex-start;flex-direction:column}
+  body:not(.presentation-full) .arch-actions{justify-content:flex-start}
+}
 @media screen and (max-aspect-ratio:4/5) and (max-width:850px){
   html:not(.print-pdf) body:not(.presentation-full) .reveal{overflow:hidden}
   html:not(.print-pdf) body:not(.presentation-full) .reveal .slides{width:100%!important;height:100%!important;inset:0!important;transform:none!important}

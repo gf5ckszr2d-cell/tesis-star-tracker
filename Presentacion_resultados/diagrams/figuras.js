@@ -25,23 +25,96 @@
     ["actitud","Actitud","TRIAD → q"],
     ["diagnostico","Salida","STY1 … STQ3"],
   ];
-  function architecture() {
-    const stages = architectureStages.map(([id,a,b],i) => {
-      const x=24+i*184;
-      return `<g role="button" tabindex="0" aria-label="${a}" aria-pressed="${i===0}" data-stage="${i}" data-detail-target="${id}">${node(x,138,165,98,a,b,i===4?"tq":i===2?"tdata":"tblue")}</g>` +
-        (i<architectureStages.length-1?line(x+166,187,x+182,187,"bl",'marker-end="url(#arch-arrow)"'):"");
+  const iconStar = (x,y) => `<path transform="translate(${x} ${y})" class="icon-star" d="M0-5 1.4-1.4 5 0 1.4 1.4 0 5-1.4 1.4-5 0-1.4-1.4Z"/>`;
+  const stageIcons = [
+    `<path class="icon-muted" d="M67 36 90 27v52L67 69Z"/>
+     <g class="icon-beam"><path d="M67 37 93 22v62L67 69Z"/><path d="M74 53h19" class="icon-accent"/></g>
+     <rect x="90" y="24" width="33" height="56" rx="4" class="icon-plate"/>
+     <g class="icon-result">${iconStar(100,37)}${iconStar(114,54)}${iconStar(101,68)}</g>
+     <path class="icon-plate" d="M9 37h11l7-10h23l7 10h14v40H9Z"/>
+     <circle cx="46" cy="56" r="14" class="icon-accent"/>
+     <circle cx="46" cy="56" r="8" class="icon-muted"/>
+     <path class="icon-accent" d="M15 44h7m13 33v10m-13 0h28"/>`,
+    `<rect x="16" y="15" width="96" height="75" rx="5" class="icon-plate"/>
+     <path class="icon-muted" d="M40 16v73m24-73v73m24-73v73M16 40h96M16 65h96"/>
+     <g class="icon-centroid-star">${[[37,36],[78,30],[88,64],[50,71]].map(([x,y])=>iconStar(x,y)).join("")}</g>
+     <g class="icon-result icon-accent">${[[37,36],[78,30],[88,64],[50,71]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="8"/><path d="M${x-11} ${y}h22m-11-11v22"/>`).join("")}</g>`,
+    `<path class="icon-plate" d="M94 15q-22 37 0 73l12-6q-19-31 0-62Z"/>
+     <path class="icon-muted" d="M17 54h78M49 81V23M45 29l4-6 4 6"/>
+     <g class="icon-result icon-accent"><path d="M34 54 98 29M34 54h62m-62 0 65 20"/></g>
+     ${iconStar(98,29)}${iconStar(96,54)}${iconStar(99,74)}
+     <rect x="10" y="44" width="22" height="20" rx="4" class="icon-plate"/>
+     <path class="icon-accent" d="m28 48 8-4v20l-8-4"/>`,
+    `<path class="icon-muted" d="M24 34 97 22 96 79 24 34 57 70 97 22M57 70l39 9"/>
+     <path class="icon-result icon-accent" d="M24 34 96 79"/>
+     ${iconStar(24,34)}${iconStar(97,22)}${iconStar(96,79)}${iconStar(57,70)}
+     <rect x="61" y="37" width="24" height="16" rx="4" class="icon-plate"/>
+     ${text(73,49,"d²","circuit-glyph tdata","middle")}`,
+    `<path class="icon-muted" d="M62 83V16m0 42 40-13M62 58l-35 25"/>
+     ${iconStar(17,24)}${iconStar(107,18)}${iconStar(106,73)}
+     <g class="icon-satellite">
+       <path class="icon-accent" d="M30 53h68m-34-9V28m0 0 10-7"/>
+       <rect x="51" y="42" width="26" height="23" rx="4" class="icon-plate"/>
+       <path class="icon-plate" d="M17 44h29v18H17Zm65 0h29v18H82Z"/>
+       <path class="icon-accent" d="M27 44v18m9-18v18m56-18v18m9-18v18"/>
+     </g>${text(79,87,"q","circuit-glyph tq","middle")}`,
+    `<path class="icon-muted" d="M19 60v18h32"/>
+     <rect x="7" y="38" width="26" height="23" rx="4" class="icon-plate"/>
+     <path class="icon-accent" d="M14 45h12v9H14Z"/>
+     <rect x="48" y="19" width="77" height="53" rx="5" class="icon-plate"/>
+     <path class="icon-accent" d="M85 72v13m-15 0h30"/>
+     <g class="icon-result"><path class="icon-accent" d="M56 55h9l7-13 8 20 8-14h8"/>
+     ${text(108,48,"q","circuit-glyph tq","middle")}</g>`,
+  ];
+
+  function architecture(compact=false) {
+    const w=compact?152:165, h=compact?144:204;
+    const places=architectureStages.map((_,i)=>{
+      if(!compact) return {x:24+i*184,y:62};
+      const row=Math.floor(i/2), col=row%2?1-i%2:i%2;
+      return {x:col?190:18,y:42+row*168};
+    });
+    const ports=places.map(({x,y})=>[x+w/2,y+h+(compact?-12:27)]);
+    const segments=ports.map(([x,y],i)=>{
+      const [nx,ny]=ports[(i+1)%ports.length];
+      if(i===ports.length-1) return compact
+        ? `M${x} ${y}H352V548H8V${ny}H${nx}`
+        : `M${x} ${y}H1120V358H18V${ny}H${nx}`;
+      if(y===ny) return `M${x} ${y}H${nx}`;
+      const edge=x>180?352:8;
+      return `M${x} ${y}H${edge}V${ny}H${nx}`;
+    });
+    const routes=segments.map((d,i)=>
+      `<path d="${d}" class="circuit-track ${i===5?"circuit-return":""}" data-flow-leg="${i}"/>`).join("");
+    const packets=[
+      '<path d="M-6 3l3-4 3 3 2-5 4 6"/><circle cx="-3" cy="-3" r=".8"/>',
+      '<circle cx="-4" cy="2" r="1"/><circle cx="0" cy="-3" r="1"/><circle cx="5" cy="2" r="1"/>',
+      '<path d="M-5 4 5-4M1-4h4v4"/>',
+      '<path d="M-4 3 4-3"/><circle cx="-4" cy="3" r="1.3"/><circle cx="4" cy="-3" r="1.3"/>',
+      '<text x="0" y="3" text-anchor="middle">q</text>',
+      '<path d="M-2-4 4 0l-6 4Z"/>',
+    ].map((shape,i)=>`<g data-flow-packet="${i}" class="flow-packet"><rect x="-9" y="-7" width="18" height="14" rx="4"/>${shape}</g>`).join("");
+    const stages=architectureStages.map(([id,title,sub],i)=>{
+      const {x,y}=places[i], [portX,portY]=ports[i];
+      const iconY=compact?46:59, iconScale=compact?.76:1;
+      return `<g role="button" tabindex="0" aria-label="${title}" aria-pressed="${i===0}" data-stage="${i}" data-detail-target="${id}">
+        <rect class="circuit-card" x="${x}" y="${y}" width="${w}" height="${h}" rx="12"/>
+        ${text(x+w/2,y+(compact?23:30),title,"strong circuit-title","middle")}
+        ${text(x+w/2,y+(compact?41:51),sub,"label circuit-subtitle","middle")}
+        <g class="circuit-icon" aria-hidden="true" transform="translate(${x+(w-128*iconScale)/2} ${y+iconY}) scale(${iconScale})">${stageIcons[i]}</g>
+        ${compact?"":text(x+w/2,y+181,["OV7670","Mapa de centroides","Rayos Q15","Cuerda²","Cuaternión","ARM → PC"][i],"label circuit-caption","middle")}
+        ${compact?"":line(portX,y+h,portX,portY,"bl")}
+        <circle class="circuit-port" cx="${portX}" cy="${portY}" r="4"/>
+      </g>`;
     }).join("");
-    return svg(1140,344,"Arquitectura de la PL y sus enlaces auxiliares",
-      `<rect x="7" y="94" width="1126" height="167" rx="8" fill="url(#arch-grid)" stroke="#60A5FA"/>`+
-      text(24,122,"ARTY Z7-10 · LÓGICA PROGRAMABLE · 125 MHz","label tblue")+
-      node(24,4,201,63,"OV7670","D[7:0] · PCLK")+
-      line(124,67,124,93,"bl",'marker-end="url(#arch-arrow)"')+
-      stages+
-      node(916,277,201,63,"ARM / PC","puente · registro")+
-      line(1016,256,1016,276,"bl",'marker-end="url(#arch-arrow)"')+
-      line(916,307,240,307,"bl dash")+
-      line(240,307,120,259,"bl dash",'marker-end="url(#arch-arrow)"')+
-      text(504,331,"Disparo USB → GPIO · BTN1 como entrada manual","label","middle"),"arch").replace('role="img"','role="group"');
+    return svg(compact?360:1140,compact?576:388,"Flujo de adquisición, procesamiento y salida hacia la computadora",
+      `<rect x="5" y="5" width="${compact?350:1130}" height="${compact?563:375}" rx="14" fill="url(#arch-grid)" class="circuit-board"/>`+
+      text(compact?180:24,compact?27:36,"ARTY Z7-10 · PL A 125 MHz","label tblue",compact?"middle":"start")+
+      (compact?"":text(1112,36,"OV7670 · DVP     /     ARM · UART","label","end"))+
+      stages+routes+
+      `<g class="circuit-pulse" aria-hidden="true" visibility="hidden"><circle r="12" class="packet-glow"/>${packets}</g>`+
+      text(compact?180:570,compact?566:379,"NUEVA CAPTURA","label","middle"),"arch")
+      .replace('role="img"','role="group"');
   }
 
   function signals() {

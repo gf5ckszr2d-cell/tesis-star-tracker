@@ -61,16 +61,74 @@
       "Correspondencias y dos bases TRIAD → cuaternión y bandera de validez.",
       "El top transmite la evidencia y el resultado. ARM y PC reciben y registran.",
     ];
-    const nodes=[...document.querySelectorAll("[data-stage]")];
-    function select(node) {
-      const i=Number(node.dataset.stage);
-      pressed(nodes,node);
+    const host=$("architecture-circuit"), toggle=$("arch-motion");
+    const narrow=matchMedia("(max-aspect-ratio:4/5) and (max-width:700px)");
+    const reducedMotion=matchMedia("(prefers-reduced-motion:reduce)");
+    const printing=new URLSearchParams(location.search).has("print-pdf");
+    const stepMs=1900, returnMs=2900, cycleMs=5*stepMs+returnMs;
+    let nodes, legs, pulse, packets, compact, selected=0, active=-1;
+    let playing=!reducedMotion.matches&&!printing, frame=0, previousTime=null, elapsed=0;
+    function select(i) {
+      selected=i;
+      pressed(nodes,nodes[i]);
       $("arch-title").textContent=titles[i];
       $("arch-detail").textContent=details[i];
-      $("arch-more").dataset.detailTarget=node.dataset.detailTarget;
+      $("arch-more").dataset.detailTarget=nodes[i].dataset.detailTarget;
     }
-    nodes.forEach(node=>runButton(node,()=>select(node)));
-    select(nodes[0]);
+    function paint() {
+      const i=Math.min(5,Math.floor(elapsed/stepMs));
+      if(active!==i){
+        nodes[active]?.classList.remove("flow-active");
+        packets[active]?.classList.remove("packet-active");
+        nodes[i].classList.add("flow-active");
+        packets[i].classList.add("packet-active");
+        active=i;
+      }
+      const {path,length}=legs[i];
+      const segmentMs=i===5?returnMs:stepMs;
+      const fraction=Math.max(0,(elapsed-i*stepMs-950)/(segmentMs-950));
+      const point=path.getPointAtLength(length*fraction);
+      pulse.setAttribute("transform",`translate(${point.x} ${point.y})`);
+    }
+    function tick(now) {
+      if(previousTime!==null) elapsed=(elapsed+now-previousTime)%cycleMs;
+      previousTime=now;
+      paint();
+      frame=requestAnimationFrame(tick);
+    }
+    function sync() {
+      cancelAnimationFrame(frame);
+      previousTime=null;
+      const running=playing&&!document.hidden&&Reveal.getCurrentSlide?.()?.id==="arquitectura";
+      host.classList.toggle("circuit-animating",running);
+      pulse.setAttribute("visibility",playing?"visible":"hidden");
+      toggle.textContent=playing?"Pausar ciclo":"Reanudar ciclo";
+      if(running) frame=requestAnimationFrame(tick);
+    }
+    function layout() {
+      const useCompact=narrow.matches&&!printing&&!document.body.classList.contains("presentation-full");
+      if(compact===useCompact) return;
+      compact=useCompact;
+      host.innerHTML=fig.architecture(compact);
+      nodes=[...host.querySelectorAll("[data-stage]")];
+      legs=[...host.querySelectorAll("[data-flow-leg]")].map(path=>({path,length:path.getTotalLength()}));
+      pulse=host.querySelector(".circuit-pulse");
+      packets=[...pulse.querySelectorAll("[data-flow-packet]")];
+      nodes.forEach((node,i)=>runButton(node,()=>select(i)));
+      select(selected);
+      active=-1;
+      paint();
+      sync();
+    }
+    toggle.hidden=printing;
+    toggle.addEventListener("click",()=>{playing=!playing;sync();});
+    document.addEventListener("visibilitychange",sync);
+    reducedMotion.addEventListener("change",event=>{if(event.matches){playing=false;sync();}});
+    narrow.addEventListener("change",layout);
+    Reveal.on("resize",layout);
+    Reveal.on("ready",sync);
+    Reveal.on("slidechanged",sync);
+    layout();
   }
 
   function setupPixels() {
