@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Laboratorio Star Tracker · Banco óptico G5</title>
+  <link rel="stylesheet" href="synthetic_pattern.css">
+</head>
+<body>
+  <main class="rotation-app" id="generator">
+    <header class="lab-header">
+      <div><p class="eyebrow">BANCO ÓPTICO G5</p><h1>Laboratorio Star Tracker</h1></div>
+      <div class="lab-version"><span id="generator-version">Cargando versión…</span><span id="pattern-mode"></span></div>
+    </header>
+    <div class="presentation-actions">
+      <button id="rotation-cross" type="button" aria-pressed="false">Mostrar cruz</button>
+      <button id="toggle-controls" type="button" aria-controls="rotation-panel" aria-expanded="true">Ocultar controles</button>
+      <button id="exit-present" type="button">Salir</button>
+    </div>
+    <div class="layout">
+      <div class="workspace-column">
+      <section class="workspace" aria-label="Monitor y campo de visión">
+        <div class="workspace-toolbar">
+          <div><h2>Patrón estelar</h2><p id="panel-count" class="muted"></p></div>
+          <button id="present" class="primary" type="button" title="Atajo: F">Pantalla completa</button>
+        </div>
+        <div id="stage" class="stage">
+          <canvas id="pattern" width="2560" height="1440" aria-label="Patrón luminoso proyectado sobre el monitor"></canvas>
+          <canvas id="guides" width="2560" height="1440" aria-hidden="true"></canvas>
+        </div>
+        <div class="workspace-footer">
+          <div class="legend"><span><i></i> Campo de visión</span><span class="edge-legend"><i></i> Margen nominal</span></div>
+          <div class="preview-options">
+            <label><input id="setup-axis-guides" type="checkbox" checked> Guías</label>
+            <button id="rotation-cross-view" type="button" aria-pressed="false">Mostrar cruz</button>
+            <label><input id="star-labels" type="checkbox"> Identificadores</label>
+          </div>
+          <p id="status" role="status" class="visually-hidden"></p>
+        </div>
+      </section>
+      <section class="workspace setup-only" aria-labelledby="historial-titulo">
+        <div class="workspace-toolbar">
+          <h2 id="historial-titulo">Historial de capturas</h2>
+          <a href="capturas.csv" download="capturas_g5.csv">Descargar CSV</a>
+        </div>
+        <div class="historial-scroll">
+          <table class="lab-angles" aria-label="Detecciones, resultados y latencias por captura">
+            <thead><tr><th scope="col">Captura</th><th scope="col">Detectadas</th><th scope="col">Coincidencias</th><th scope="col">Actitud</th>
+              <th scope="col">Captura (ms)</th><th scope="col">Centroides (ms)</th><th scope="col">Identificación (ms)</th>
+              <th scope="col">TRIAD (ms)</th><th scope="col">Total (ms)</th></tr></thead>
+            <tbody id="historial-filas"></tbody>
+          </table>
+        </div>
+        <p id="historial-estado" class="muted" role="status"></p>
+      </section>
+      </div>
+      <div class="dashboard-sidebar">
+        <section class="sample" aria-labelledby="preview-title">
+          <h2 id="preview-title">Imagen prevista <span>QVGA</span></h2>
+          <canvas id="preview" width="320" height="240" aria-label="Vista nominal de la cámara, solo estrellas"></canvas>
+          <p class="sample-count"><span id="count">0</span> centros en el FOV</p>
+        </section>
+        <div class="right-dock">
+          <section class="lab-results" aria-labelledby="lab-results-title">
+            <div class="lab-results-head">
+              <h2 id="lab-results-title">Resultado FPGA <span class="lab-tag">Registro guardado</span></h2>
+            </div>
+            <div id="lab-estimate-output" hidden>
+              <div class="lab-frame">
+                <img id="lab-image" width="320" height="240" alt="Última captura guardada de la cámara">
+              </div>
+              <p id="lab-photo-note" class="muted"></p>
+              <p id="lab-result-message" class="lab-calibration-status" role="status"></p>
+              <p id="calibracion-estado" class="lab-calibration-status" role="status"></p>
+              <h3>Cuaternión</h3>
+              <dl id="lab-quaternion" class="lab-quaternion">
+                <div><dt>w</dt><dd></dd></div><div><dt>x</dt><dd></dd></div>
+                <div><dt>y</dt><dd></dd></div><div><dt>z</dt><dd></dd></div>
+              </dl>
+              <table class="lab-angles" aria-label="Ángulos y error por eje">
+                <thead><tr><th scope="col">Eje</th><th scope="col" title="Ángulo configurado">Ref.</th><th scope="col">Estimado</th><th scope="col">Error</th></tr></thead>
+                <tbody>
+                  <tr data-angle="yaw"><th scope="row">Y</th><td></td><td></td><td></td></tr>
+                  <tr data-angle="pitch"><th scope="row">X</th><td></td><td></td><td></td></tr>
+                  <tr data-angle="roll"><th scope="row">Z</th><td></td><td></td><td></td></tr>
+                </tbody>
+              </table>
+              <dl id="lab-latencia" class="lab-quaternion" aria-label="Latencia por etapa"></dl>
+              <p class="lab-error" title="El porcentaje usa 180° como error de orientación máximo.">Error global <strong id="lab-error-total"></strong></p>
+            </div>
+            <p id="lab-empty" class="muted">Buscando la última captura guardada…</p>
+          </section>
+          <aside id="rotation-panel" aria-label="Controles de rotación">
+            <section class="scene-controls">
+              <h2>Giro de la escena</h2>
+              <div class="field">
+                <label for="yaw">Yaw · eje Y</label><div class="angle-entry"><button id="yaw-value" type="button" aria-label="Escribir ángulo Y">0°</button><input id="yaw-entry" type="text" inputmode="decimal" aria-label="Ángulo Y en grados" hidden></div>
+                <div class="angle-control"><button type="button" data-axis="yaw" data-step="-1" aria-label="Reducir Y en 10 %">−10 %</button><input id="yaw" type="range" step="any" value="0"><button type="button" data-axis="yaw" data-step="1" aria-label="Aumentar Y en 10 %">+10 %</button></div>
+              </div>
+              <div class="field">
+                <label for="pitch">Pitch · eje X</label><div class="angle-entry"><button id="pitch-value" type="button" aria-label="Escribir ángulo X">0°</button><input id="pitch-entry" type="text" inputmode="decimal" aria-label="Ángulo X en grados" hidden></div>
+                <div class="angle-control"><button type="button" data-axis="pitch" data-step="-1" aria-label="Reducir X en 10 %">−10 %</button><input id="pitch" type="range" step="any" value="0"><button type="button" data-axis="pitch" data-step="1" aria-label="Aumentar X en 10 %">+10 %</button></div>
+              </div>
+              <div class="field">
+                <label for="roll">Roll · eje Z</label><div class="angle-entry"><button id="roll-value" type="button" aria-label="Escribir ángulo Z">0°</button><input id="roll-entry" type="text" inputmode="decimal" aria-label="Ángulo Z en grados" hidden></div>
+                <div class="angle-control"><button type="button" data-axis="roll" data-step="-1" aria-label="Reducir Z en 10 %">−10 %</button><input id="roll" type="range" min="0" max="360" step="any" value="0"><button type="button" data-axis="roll" data-step="1" aria-label="Aumentar Z en 10 %">+10 %</button></div>
+              </div>
+              <div class="rotation-buttons">
+                <button id="reset" type="button">Volver a 0°</button><button id="roll-quarter" type="button">Girar 90° en Z</button>
+                <label class="presentation-only"><input id="axis-guides" type="checkbox" checked> Guías</label>
+              </div>
+            </section>
+          <section class="scene-controls">
+              <h2>Encuadre de cámara virtual</h2>
+              <div class="field"><label for="virtual-camera-x">Horizontal</label><div><input id="virtual-camera-x" type="range" min="-24" max="24" value="0"><output>0 px</output></div></div>
+              <div class="field"><label for="virtual-camera-y">Vertical</label><div><input id="virtual-camera-y" type="range" min="-24" max="24" value="0"><output>0 px</output></div></div>
+              <button id="virtual-camera-reset" type="button">Centrar cámara virtual</button>
+            </section></aside>
+        </div>
+        <div class="dashboard-tools setup-only">
+          <button id="show-info" type="button" aria-haspopup="dialog">Información del banco <span aria-hidden="true">↗</span></button>
+          <div class="exports" aria-label="Exportar referencia"><button id="json" type="button">Referencia JSON</button><button id="csv" type="button">CSV</button></div>
+        </div>
+      </div>
+    </div>
+    <dialog id="lab-info" aria-labelledby="lab-info-title">
+      <div class="info-header"><h2 id="lab-info-title">Guía del banco</h2><form method="dialog"><button type="submit">Cerrar</button></form></div>
+      <h3>Geometría nominal</h3>
+      <dl class="info-geometry">
+        <div><dt>Área activa</dt><dd>596,736 × 335,664 mm</dd></div>
+        <div><dt>Radio de curvatura</dt><dd>1000 mm</dd></div>
+        <div><dt>Distancia al centro</dt><dd id="pattern-distance">190 mm</dd></div>
+        <div><dt>Imagen de cámara</dt><dd>QVGA · 320 × 240 px</dd></div>
+      </dl>
+      <h3>Guías de la escena</h3>
+      <ul><li>Verde. Campo de visión fijo de la cámara.</li><li>Rojo. Contorno de las estrellas en el patrón concentrado.</li><li>Cruz punteada. Referencia visual que acompaña el giro de los ejes.</li></ul>
+      <p><a id="pattern-switch" href="patron_sintetico.html#patron-rom">Usar patrón del ROM actual</a></p>
+      <h3>Presentación</h3>
+      <p>Usa <kbd>F</kbd> para entrar y <kbd>Esc</kbd> para salir. Pulsa el valor de un eje para escribir un ángulo. El panel muestra la última captura del historial archivado.</p>
+      <p>El error por eje es la diferencia angular más corta. El porcentaje global usa 180° como máxima diferencia entre orientaciones.</p>
+      <p id="patternId" class="muted identifier"></p>
+    </dialog>
+  </main>
+  <script src="../vendor/g5/synthetic_pattern.js"></script>
+  <script src="../vendor/g5/central_pattern.js"></script>
+  <script src="../vendor/g5/patron_rotacion.js"></script>
+  <script src="../vendor/g5/patron_concentrado.js"></script>
+  <script src="registro.js"></script>
+  <script src="registro_ui.js"></script>
+  <script src="patron_rotacion_ui.js"></script>
+</body>
+</html>

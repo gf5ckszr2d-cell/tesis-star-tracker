@@ -1,6 +1,6 @@
 (() => {
   const { f, flow, signals, bench, captureTimeline, angleComparison, acquisitionPeriods } = fig;
-  const { pilot, example, fpga, repeat, reconstruction } = ensayos;
+  const { pilot, example, fpga, reconstruction } = ensayos;
   const optics=example.escena.optics;
   const [cx,cy]=reconstruction.centerQ8.map(value=>value/256);
   const source = "https://github.com/gf5ckszr2d-cell/tesis-star-tracker/tree/b8a361d/Documentacion/Ensayos_G5";
@@ -86,13 +86,20 @@
     <p class="minor annotated raster-note">Umbrales de evaluación consignados en los tres LAP.</p>`,
     `Fuente · ${link("DoE-01 y tabla KPI",evidenceFile("Informes/DoE_01_y_tabla_KPI.md"))}`,"<p>K1 usa la referencia angular del generador. K2 cuenta las actitudes válidas sobre el total de peticiones. K3 evalúa el intervalo posterior a la captura.</p>");
 
+  function lapRows(fields) {
+    return `<div class="lap-register"><h3>Registro por corrida</h3>
+    <table class="compact-table"><thead><tr><th scope="col">Corrida</th><th scope="col">X (°)</th><th scope="col">Y (°)</th><th scope="col">Z (°)</th>${fields.map(name=>`<th scope="col">${name}</th>`).join("")}</tr></thead>
+    <tbody>${[1,2,3].map(n=>`<tr><th scope="row">${n}</th>${"<td>—</td>".repeat(3+fields.length)}</tr>`).join("")}</tbody></table>
+    <p class="minor">DoE-01 · 36 poses × 5 réplicas = 180 corridas previstas.</p></div>`;
+  }
+
   add("lap-01","LAP-01 · Exactitud angular",group[2],"Comparar dos cuaterniones normalizados, expresados en el mismo marco.",
     `<div class="protocol-layout"><div class="stack">
     <figure>${angleComparison()}</figure>
-    ${math("e_i=\\frac{360}{\\pi}\\arccos\\!\\bigl(\\min(1,|q_{ref,i}\\cdot q_{FPGA,i}|)\\bigr)")}
-    ${math("\\mathrm{RMSE}=\\sqrt{\\frac{1}{n_v}\\sum_i e_i^2}")}
+    <div class="lap-formulas">${math("e_i=\\frac{360}{\\pi}\\arccos\\!\\bigl(\\min(1,|q_{ref,i}\\cdot q_{FPGA,i}|)\\bigr)")}
+    ${math("\\mathrm{RMSE}=\\sqrt{\\frac{1}{n_v}\\sum_i e_i^2}")}</div>
     <span class="protocol-key">Criterio LAP · RMSE ≤ 1,00°</span></div>
-    <div class="protocol-steps"><h3>Registro por corrida</h3><p>Confirmar banco, cámara, catálogo y pose.</p><p>Guardar cuaternión de referencia, cuaternión FPGA y diferencia angular.</p><p>Conservar también las peticiones inválidas y asociar imagen, JSON y pose.</p></div></div>`,
+    ${lapRows(["q ref.","q FPGA","Error (°)"])}</div>`,
     `Fuente · ${link("Protocolo LAP-01 en Drive","https://drive.google.com/file/d/1DcBpGmBuXAbTsb8qmVQ69a30H3eOcCMQ/view?usp=drivesdk")}`,
     "<p>El valor absoluto hace equivalentes q y −q. Los dos cuaterniones se expresan en el mismo marco y se normalizan. El RMSE se calcula con los errores angulares registrados frente a la referencia del G5.</p>");
 
@@ -100,17 +107,18 @@
     `<div class="protocol-layout"><div class="stack">
     ${flow("lap2-flow",[["Petición","pose confirmada"],["Recepción","imagen y estado"],["Clasificación","válida o incidente","tdata"]])}
     ${math("K_2=100\\;\\frac{N_{\\text{actitudes válidas}}}{N_{\\text{peticiones ejecutadas}}}")}
-    <div class="rail"><span class="chip data">Válida</span><span class="chip">Sin imagen</span><span class="chip">Sin respuesta</span><span class="chip">Actitud inválida</span></div>
+    <div class="rail lap-validity"><span class="chip data">Válida</span><fieldset><legend>Inválida</legend><div class="rail"><span>Sin imagen</span><span>Sin respuesta</span><span>Actitud inválida</span></div></fieldset></div>
     <span class="protocol-key">Criterio LAP · ≥ 80 %</span></div>
-    <div class="protocol-steps"><h3>Registro por corrida</h3><p>Configurar la pose y solicitar una captura.</p><p>Guardar imagen, centroides, coincidencias, estado y motivo del fallo.</p><p>Contabilizar todas las peticiones con su evidencia asociada.</p></div></div>`,
+    ${lapRows(["Validez","Estado o incidencia"])}</div>`,
     `Fuente · ${link("Protocolo LAP-02 en Drive","https://drive.google.com/file/d/1n05LaWBMHW_THwlT494cA1oCSLmhWisd/view?usp=drivesdk")}`,
     "<p>El indicador cuenta la bandera de validez de la PL. Las peticiones sin imagen o sin solución permanecen en el total. El lote consta de 100 peticiones.</p>");
 
   add("lap-03","LAP-03 · Latencia de procesamiento",group[2],"La ventana de K3 comienza al disponer del cuadro y termina al finalizar TRIAD.",
     `<div class="protocol-layout"><div class="stack"><figure>${captureTimeline()}</figure>
-    ${math("t_{\\mathrm{PL}}\\,[\\mathrm{ms}]=\\frac{C_{cent}+C_{id}+C_{triad}}{125\\,000}")}
+    ${math("t_{\\mathrm{PL}}\\,[\\mathrm{ms}]=10^3\\frac{C_{cent}+C_{id}+C_{triad}}{f_{\\mathrm{clk}}}")}
+    <p class="minor">C · ciclos por etapa. Frecuencia de reloj · 125 MHz.</p>
     <span class="protocol-key">Criterio LAP · ≤ 5,00 ms por toma verificable</span></div>
-    <div class="protocol-steps"><h3>Registro por corrida</h3><p>Confirmar la pose y solicitar una captura.</p><p>Guardar los ciclos de centroides, identificación y TRIAD y el tiempo total.</p><p>Conservar las peticiones inválidas junto con su imagen, JSON y pose.</p></div></div>`,
+    ${lapRows(["Ciclos cent. / ID / TRIAD","Tiempo (ms)"])}</div>`,
     `Fuente · ${link("Protocolo LAP-03 en Drive","https://drive.google.com/file/d/1eBFsxjji4jGGknAYGp-pKebK-L3texEP/view?usp=drivesdk")}`,
     "<p>Ocho nanosegundos por ciclo a 125 MHz. La ventana K3 comprende centroide, reconstrucción geométrica e identificación en su contador común, y TRIAD. La adquisición y UART tienen sus propios intervalos.</p>");
 
@@ -140,7 +148,7 @@
     <p>El patrón pseudoaleatorio distribuye 48 fuentes reproducibles. La escena gira en X, Y y Z. La cámara solo ve las estrellas que entran en su encuadre fijo.</p>
     <p class="minor">Modelo del banco · ${optics.distanceMm} mm · fₓ ${f(optics.focalX,1)} px · fᵧ ${f(optics.focalY,1)} px</p><div class="readout q" id="generator-q" aria-live="polite"></div>
     <p class="minor">q de referencia · giro activo (w, x, y, z)</p>
-    <a class="chip" href="https://drive.google.com/file/d/1m5-OfxRMEKIGLlut02miMpJ23AZEHqsZ/view?usp=drivesdk" target="_blank" rel="noopener">Abrir plataforma en Drive</a></div></div>`,
+    <a class="chip" href="laboratorio/patron_sintetico.html?v=registro-g5" target="_blank" rel="noopener">Abrir plataforma</a></div></div>`,
     "Fuente · patron_concentrado.js, central_pattern.js, patron_rotacion.js y raster original del G5",
     "<p>Se reutilizan los algoritmos originales de generación, rotación, proyección y raster. La vista de cámara usa la huella fija y el muestreo bilineal del generador. El cuaternión usa la convención de giro activo del banco, conjugada cuando se requiere llevarlo al marco de comparación del RTL. La vista es un cálculo geométrico.</p>");
 
@@ -187,8 +195,7 @@
       <div class="stack"><h3>Timing posruteo</h3><div class="num">+${f(fpga.setup,3)} ns</div><p class="minor">WNS · margen de setup</p><div class="num q">+${f(fpga.hold,3)} ns</div><p class="minor">WHS · margen de hold</p></div></div>
     <div data-panel="repeat" data-group="evolution" class="twocol" hidden><div class="stack"><h3>Dispersión entre tomas físicas</h3><table class="compact-table"><thead><tr><th>Etapa</th><th>Media ms</th><th>s · 100</th><th>s · 84</th></tr></thead><tbody>${pilot.stages.map((s,i)=>`<tr><td>${stageNames[i]}</td><td class="numcell">${f(s.mean,5)}</td><td class="numcell">${f(s.sd,5)}</td><td class="numcell">${f(pilot.validStages[i].sd,5)}</td></tr>`).join("")}</tbody></table>
       <p class="minor">Total ${f(proc.min,3)}–${f(proc.max,3)} ms · s = ${f(proc.sd,3)} ms. Identificación concentra la variación.</p></div>
-    <div class="stack"><h3>5 imágenes × 5 repeticiones XSim</h3><table class="compact-table"><thead><tr><th>Foto</th><th>Tiempo ms</th><th>Desv. ciclos</th></tr></thead><tbody>${repeat.map(r=>`<tr><td>${r.foto}</td><td class="numcell">${f(r.total_ms,6)}</td><td class="numcell">${r.desviacion_muestral_ciclos}</td></tr>`).join("")}</tbody></table>
-    <p class="minor">Ciclos y cuaternión iguales a la Arty para esas cinco imágenes.</p></div></div>
+    <div class="stack"><h3>Simulación XSim</h3><p>Repeticiones múltiples con imágenes registradas.</p><p>Validación por simulación de la cadena completa.</p></div></div>
     <div data-panel="capture-time" data-group="evolution" class="split" hidden><figure><h3>Duración de adquisición</h3>${acquisitionPeriods(pilot.capturePeriods)}
     <figcaption>Tomas agrupadas por múltiplo aproximado de 133,28 ms.</figcaption></figure><div class="stack">
     <div class="num">${f(pilot.capture.mean,2)} ms</div><p class="minor">Promedio del contador de adquisición · ${pilot.images}/${pilot.n} imágenes completas.</p>
@@ -196,19 +203,21 @@
     <p class="minor annotated">El contador mide la adquisición desde el inicio de lectura.</p>
     </div></div><div class="print-summary proof-line">
     <p class="minor">Media por etapa · ${pilot.stages.map((s,i)=>`${stageNames[i]} ${f(s.mean,5)} ms`).join(" · ")}</p>
-    <p class="minor">XSim · 5 imágenes, 5 repeticiones por imagen. La salida y los ciclos coinciden con la Arty en los cinco casos.</p>
+    <p class="minor">XSim · repeticiones con imágenes registradas y validación de la cadena completa.</p>
     </div>`,
     `Fuentes · ${link("datos registrados")} · reportes Vivado y resumen XSim`,
     "<p>Vivado informa los márgenes de setup y hold del diseño ruteado. La prueba XSim repite las mismas imágenes y el mismo estado inicial. El registro físico conserva los tiempos observados para el conjunto ensayado.</p>");
 
   add("estado","Evidencia del entorno experimental",group[5],"Determinación de actitud en lógica programable dentro del banco G5.",
     `<div class="twocol"><div class="stack"><h3>Implementación y banco</h3>${kv([["Implementación","Cadena QVGA → cuaternión operativa a 125 MHz."],["Geometría",`Modelo del G5 a ${optics.distanceMm} mm, 48 rayos de referencia y normalización Q15.`],["Adquisición",`${pilot.images}/${pilot.n} imágenes completas · media ${f(pilot.capture.mean,2)} ms desde el inicio de lectura.`]])}</div>
-    <div class="stack"><h3>Ensayo físico y simulación</h3>${kv([["Exactitud",`RMSE ${f(rmse,3)}° sobre ${valid} actitudes evaluables.`],["Procesamiento",`Media ${f(proc.mean,3)} ms · máximo observado ${f(proc.max,3)} ms.`],["XSim","25 repeticiones sobre cinco imágenes registradas."]])}
+    <div class="stack"><h3>Ensayo físico y simulación</h3>${kv([["Exactitud",`RMSE ${f(rmse,3)}° sobre ${valid} actitudes evaluables.`],["Procesamiento",`Media ${f(proc.mean,3)} ms · máximo observado ${f(proc.max,3)} ms.`],["XSim","Repeticiones con imágenes registradas y validación de la cadena completa."]])}
     <span class="status-pill">Alcance experimental controlado · Arty Z7-10</span></div></div>`,
     `Fuentes · ${link("Registros del entorno G5 y LAP")} · reportes Vivado y XSim`,
     "<p>Concluir con las mediciones del banco, los resultados de procesamiento y el alcance experimental del diseño.</p>");
 
   const [bank]=deck.splice(deck.findIndex(entry=>entry.id==="banco"),1);
   deck.splice(deck.findIndex(entry=>entry.id==="lap-01"),0,bank);
+  const [hardware]=deck.splice(deck.findIndex(entry=>entry.id==="evolucion"),1);
+  deck.push(hardware);
   window.deck = deck;
 })();

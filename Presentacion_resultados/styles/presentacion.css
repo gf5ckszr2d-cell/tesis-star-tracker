@@ -99,6 +99,14 @@ a:hover{text-decoration:underline}
 .pair-list button{font:15px var(--mono);padding:6px 4px}
 .crossline{stroke:var(--ref);stroke-width:1.9;pointer-events:none}
 .protocol-layout{display:grid;grid-template-columns:1.55fr 1fr;gap:28px;align-items:start}
+.lap-formulas .formula{font-size:17px;color:var(--muted)}
+.lap-register .compact-table :is(th,td){padding-right:5px}
+.lap-register .compact-table th{font-size:12px}
+.lap-register .minor{margin-top:10px}
+.lap-validity{align-items:center}
+.lap-validity fieldset{min-width:0;border:1px solid var(--line);border-radius:5px;padding:5px 10px 8px}
+.lap-validity legend{padding-inline:5px;color:var(--muted);font-size:15px}
+.lap-validity fieldset span+span{border-left:1px solid var(--line);padding-left:7px}
 .protocol-key{font:18px var(--mono);color:var(--ref);margin-top:10px}
 .print-summary{display:none}
 .protocol-steps{border-left:1px solid var(--line);padding-left:18px;display:grid;gap:12px}
