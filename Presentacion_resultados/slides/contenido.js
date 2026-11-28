@@ -17,10 +17,10 @@
   }
 
   const thesis = "Evaluación de la viabilidad técnica de una arquitectura íntegramente implementada en FPGA para la determinación de actitud mediante identificación estelar en un entorno experimental controlado.";
-  add("portada","Portada",group[0],"","","Avance de tesis · Ingeniería Mecatrónica · Ensayo físico del 26 de noviembre de 2026",
+  add("portada","Portada",group[0],"","","<span>Avance de tesis · Ingeniería Mecatrónica · Ensayos</span><button type='button' id='cover-details'>Más detalles</button>",
     "<p>El ensayo con el banco óptico G5 y la Arty Z7-10 evalúa la concordancia angular, la proporción de soluciones válidas y el tiempo de procesamiento en 100 orientaciones.</p>",
     `<div class="cover-grid"><div><div class="eye">Presentación de resultados</div><h1>${thesis}</h1>
-      <p class="byline"><strong>Alexander Bolivar Huachaca</strong><br>Arty Z7-10 · OV7670 · Banco óptico G5</p></div>
+      <p class="byline"><strong>Alexander Bolivar Huachaca</strong><br>Asesora · Magistrada Ángela Michelle Rendón García</p></div>
       <figure><div id="hero-figure"></div><figcaption>Patrón de 48 fuentes · huella óptica del entorno G5</figcaption></figure></div>`);
 
   add("arquitectura","De la imagen al cuaternión",group[0],"",

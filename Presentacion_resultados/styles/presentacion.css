@@ -192,6 +192,21 @@ a:hover{text-decoration:underline}
 .reveal .notes{display:none}
 dialog{color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;width:min(640px,calc(100% - 28px));max-height:80vh;padding:20px}
 dialog::backdrop{background:#050911bd}
+#portada .footnote{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#cover-details{font-size:14px;white-space:nowrap}
+#cover-dialog{width:min(990px,calc(100% - 28px));max-height:90vh}
+.cover-illustration{display:grid;grid-template-columns:1fr 1fr;gap:14px 22px;margin-top:12px}
+.cover-illustration figure{margin:0}
+.cover-illustration svg{display:block;width:100%;max-height:100%}
+.cover-illustration h3{margin:0 0 5px;font-size:17px;color:var(--blue)}
+.cover-illustration p{margin:5px 0;color:var(--muted);font-size:14px}
+#cover-attitude{grid-row:span 2;display:grid;place-items:center;background:radial-gradient(ellipse,#192d47,#0b1220 76%);border:1px solid var(--line);border-radius:8px}
+#cover-chips svg,#cover-chain svg{height:clamp(90px,18vh,155px)}
+.cover-illustration svg text{font:14px var(--mono)}
+.cover-cell{fill:#1c314b;stroke:#527496;transition:fill .23s}
+.cover-cell.active{fill:#2dd4bf;stroke:#72e4d5}
+.cover-axes .active{fill:#2dd4bf;font-weight:bold}
+@media(max-width:600px){.cover-illustration{grid-template-columns:1fr}.cover-illustration #cover-attitude{grid-row:auto}.cover-illustration h3{font-size:15px}}
 .dialog-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .dialog-head h2{margin:0;font-size:24px}
 #video-dialog{width:min(900px,calc(100% - 28px));max-height:90vh}

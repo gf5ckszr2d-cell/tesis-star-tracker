@@ -582,8 +582,66 @@
       }));
     });
   }
+  function setupCoverDetails() {
+    const dialog=$("cover-dialog");
+    const svg=(w,h,body)=>'<svg viewBox="0 0 '+w+' '+h+'" aria-hidden="true">'+body+'</svg>';
+    const camera='<path d="M-60 -28 29 -28 59 -10 59 28 -30 28 -60 9Z" fill="#203854" stroke="#60a5fa"/><path d="M-60 -28 -30 -10 59 -10M-30 -10v38" fill="none" stroke="#60a5fa"/><ellipse cx="22" cy="9" rx="22" ry="16" fill="#0b1220" stroke="#2dd4bf"/><ellipse cx="22" cy="9" rx="12" ry="9" fill="#14243a" stroke="#60a5fa"/>';
+    const stars=[[22,60],[75,30],[120,65],[194,27],[268,62],[323,37],[363,113],[23,216],[72,288],[327,273],[379,209],[270,312],[160,303],[29,139]];
+    $("cover-attitude").innerHTML=svg(400,340,`
+      <g fill="#fbbf24">${stars.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${i%3===0?2.5:1.4}"/>`).join("")}</g>
+      <g fill="none" stroke="#3d5878"><circle cx="200" cy="168" r="111"/><ellipse cx="200" cy="168" rx="47" ry="111"/><ellipse cx="200" cy="168" rx="111" ry="38"/>
+      <path d="M61 226 337 105 M200 36v263 M61 117l278 104" stroke-dasharray="4 5"/></g>
+      <path id="cover-look" d="M200 168 337 105" stroke="#fbbf24" stroke-width="2" stroke-dasharray="5 5"/>
+      <g transform="translate(200 168)"><g id="cover-camera">${camera}</g></g>
+      <g class="cover-axes" fill="#94a3b8"><text x="340" y="102" id="cover-axis-X">X</text><text x="208" y="49" id="cover-axis-Y">Y</text><text x="342" y="232" id="cover-axis-Z">Z</text></g>`);
+    const cells=Array.from({length:25},(_,i)=>`<rect class="cover-cell" x="${33+i%5*17}" y="${28+Math.floor(i/5)*17}" width="12" height="12" rx="2"/>`).join("");
+    $("cover-chips").innerHTML=svg(390,138,`
+      <g fill="#14243a" stroke="#60a5fa"><rect x="20" y="15" width="108" height="108" rx="8"/><rect x="245" y="27" width="103" height="82" rx="8"/></g>
+      <path d="M39 34H107M39 51H107M39 68H107M39 85H107M39 102H107M39 34V102M56 34V102M73 34V102M90 34V102M107 34V102" stroke="#527496"/>${cells}
+      <path d="M255 84h19V49h22v35h19V49h24" fill="none" stroke="#94a3b8" stroke-width="3"/>
+      <text x="141" y="73" fill="#60a5fa">FPGA</text><text x="354" y="73" fill="#94a3b8">MCU</text>`);
+    $("cover-chain").innerHTML=svg(390,125,`
+      <path d="M18 64h350" stroke="#3d5878" stroke-dasharray="4 5"/>
+      <path d="M112 18h164l22 18v68H112Z" fill="#0f1d30" stroke="#527496"/>
+      <g transform="translate(114 61) scale(1.4)">${camera}</g>
+      <rect x="197" y="34" width="84" height="52" rx="6" fill="#16324d" stroke="#60a5fa"/>
+      <path d="M166 61h31m84 0h62l-8-5m8 5-8 5" fill="none" stroke="#2dd4bf" stroke-width="2"/>
+      <text x="209" y="67" fill="#f8fafc">FPGA</text><text x="348" y="67" fill="#c084fc">q</text>`);
+    const axes=["X","Y","Z"];
+    const patterns=[[0,5,10,15,20,21,22,23,24],[2,7,10,11,12,13,14,17,22]];
+    const cellsNodes=[...dialog.querySelectorAll(".cover-cell")];
+    const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let frame;
+    function animate(elapsed) {
+      const phase=Math.floor(elapsed/2600);
+      const axis=phase%3;
+      const progress=elapsed%2600/2600;
+      const angle=22*Math.sin(Math.PI*progress);
+      const pose=[`skewX(${angle}) scale(1 ${1-angle/120})`,`skewY(${angle}) scale(${1-angle/105} 1)`,`rotate(${angle})`][axis];
+      $("cover-camera").setAttribute("transform",pose);
+      $("cover-look").setAttribute("transform",`translate(200 168) ${pose} translate(-200 -168)`);
+      axes.forEach((label,i)=>{
+        const node=$("cover-axis-"+label);
+        node.textContent=i===axis?label+(progress<.5?" +":" −"):label;
+        node.classList.toggle("active",i===axis);
+      });
+      cellsNodes.forEach((cell,i)=>cell.classList.toggle("active",patterns[phase%2].includes(i)));
+    }
+    $("cover-details").addEventListener("click",()=>{
+      dialog.showModal();
+      const start=performance.now();
+      const tick=now=>{
+        animate(Math.max(0,now-start));
+        if(dialog.open) frame=requestAnimationFrame(tick);
+      };
+      if(reduced) animate(0);
+      else frame=requestAnimationFrame(tick);
+    });
+    dialog.addEventListener("close",()=>cancelAnimationFrame(frame));
+  }
+
   window.mountInteractions=()=>{
     setupArchitecture();setupPixels();setupGeometry();setupPairs();setupTriad();setupPackets();
-    setupPattern();setupVideo();setupTabs();setupBench();setupCharts();
+    setupPattern();setupVideo();setupTabs();setupBench();setupCharts();setupCoverDetails();
   };
 })();

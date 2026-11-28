@@ -9,7 +9,7 @@
   <link rel="icon" href="assets/estrella.svg" type="image/svg+xml">
   <link rel="stylesheet" href="vendor/reveal/reveal.css">
   <link rel="stylesheet" href="vendor/katex/katex.min.css">
-  <link rel="stylesheet" href="styles/presentacion.css?v=doe-02">
+  <link rel="stylesheet" href="styles/presentacion.css?v=portada">
 </head>
 <body>
   <header class="deck-header">
@@ -33,6 +33,14 @@
   </footer>
   <dialog id="index-dialog" aria-labelledby="index-title"><div class="dialog-head"><h2 id="index-title">Índice</h2><form method="dialog"><button aria-label="Cerrar índice">✕</button></form></div><ol id="index-list"></ol></dialog>
   <dialog id="notes-dialog" aria-labelledby="notes-title"><div class="dialog-head"><h2 id="notes-title">Notas del expositor</h2><form method="dialog"><button aria-label="Cerrar notas">✕</button></form></div><div id="notes-content"></div></dialog>
+  <dialog id="cover-dialog" aria-labelledby="cover-details-title">
+    <div class="dialog-head"><h2 id="cover-details-title">Star Tracker</h2><form method="dialog"><button aria-label="Cerrar detalles">✕</button></form></div>
+    <div class="cover-illustration">
+      <figure id="cover-attitude"></figure>
+      <section><h3>FPGA · Field-Programmable Gate Array</h3><figure id="cover-chips"></figure><p>La FPGA configura celdas lógicas y sus conexiones. El microcontrolador ejecuta instrucciones sobre un circuito fijo.</p></section>
+      <section><h3>Íntegramente implementada en FPGA</h3><figure id="cover-chain"></figure><p>La cadena de captura a cuaternión se describe en VHDL y se implementa en la lógica programable (PL).</p></section>
+    </div>
+  </dialog>
   <dialog id="video-dialog" aria-labelledby="clip-title" aria-describedby="clip-detail">
     <div class="dialog-head"><h2 id="clip-title"></h2><form method="dialog"><button aria-label="Cerrar video">✕</button></form></div>
     <div class="video-dialog-frame"><video id="player" controls playsinline preload="metadata" hidden></video><p id="clip-status" role="status">Video por incorporar</p></div>
@@ -47,10 +55,10 @@
   <script defer src="vendor/g5/patron_rotacion.js"></script>
   <script defer src="vendor/g5/patron_concentrado.js"></script>
   <script defer src="data/ensayos.js?v=geometria-g5"></script>
-  <script defer src="videos/clips.js?v=referencia-g5"></script>
+  <script defer src="videos/clips.js?v=portada"></script>
   <script defer src="diagrams/figuras.js?v=lab-g5"></script>
-  <script defer src="slides/contenido.js?v=muestra-doe"></script>
-  <script defer src="scripts/interacciones.js?v=referencia-g5"></script>
+  <script defer src="slides/contenido.js?v=portada"></script>
+  <script defer src="scripts/interacciones.js?v=portada"></script>
   <script defer src="scripts/presentacion.js?v=recorrido-g5"></script>
 </body>
 </html>
