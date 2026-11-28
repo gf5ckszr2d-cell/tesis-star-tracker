@@ -136,7 +136,9 @@
   add("doe","Orientaciones del ensayo físico",group[2],"El piloto registró 100 poses pseudoaleatorias y repitió el mismo orden para comparar las dos versiones.",
     `<div class="split"><div class="stack"><div class="num large">${pilot.n}</div><h3>Orientaciones registradas</h3>
     ${flow("doe-flow",[["Pose XYZ","estímulo G5"],["Captura","luminancia QVGA"],["STQ3","actitud · ciclos","tdata"]])}
-    <p class="minor">La tasa de validez observada (84 %) sirvió para dimensionar el DoE-02. Con un margen objetivo de ±5 puntos porcentuales se estimaron 207 peticiones y se planificaron 216 para equilibrar las 36 poses.</p></div>
+    <h3>Tamaño de muestra para una proporción</h3>
+    ${math("n=\\frac{Z^2\\hat p(1-\\hat p)}{E^2}=\\frac{1{,}96^2\\cdot 0{,}84\\cdot 0{,}16}{0{,}05^2}\\approx 206{,}52\\;\\Rightarrow\\;207")}
+    <p class="minor">Validez observada 84 % · confianza nominal 95 % · margen objetivo ±5 puntos porcentuales. Se planificaron 216 peticiones para equilibrar las 36 poses.</p></div>
     <figure><div class="chart" id="paired-poses"></div><figcaption>Pitch y yaw registrados · el color codifica roll</figcaption></figure></div>`,
     `Fuente · ${link("Registro físico del 26 de noviembre",evidenceFile("Datos/Lote_G5_100_20261126_183816_142016.jsonl"))}`,
     "<p>El gráfico muestra las poses registradas del piloto. Cada petición se asocia con la pose programada en el generador G5, la salida de actitud y los ciclos de procesamiento.</p>");
