@@ -1,0 +1,43 @@
+name: Publicar presentación Star Tracker
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Presentacion_resultados/**'
+      - '.github/workflows/presentacion-resultados.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-presentacion
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/configure-pages@v5
+      - name: Preparar los archivos de presentación
+        run: python3 Presentacion_resultados/scripts/empaquetar_pages.py "${RUNNER_TEMP}/presentacion-pages"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/presentacion-pages
+  deploy:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

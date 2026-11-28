@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0B1220">
+  <meta name="description" content="Avance experimental del Star Tracker en Arty Z7-10. Arquitectura FPGA, banco óptico G5 y resultados del piloto.">
+  <title>Star Tracker FPGA · Avance experimental</title>
+  <link rel="icon" href="assets/estrella.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="vendor/reveal/reveal.css">
+  <link rel="stylesheet" href="vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="styles/presentacion.css">
+</head>
+<body>
+  <header class="deck-header">
+    <a class="brand" href="#/portada"><img src="assets/estrella.svg" alt="">STAR TRACKER <span>/</span> FPGA</a>
+    <nav aria-label="Herramientas de presentación">
+      <button id="open-index" type="button">Índice</button>
+      <button id="open-notes" type="button">Notas</button>
+      <a id="print-link" href="?print-pdf" target="_blank" rel="noopener">PDF</a>
+      <button id="fullscreen" type="button" aria-label="Pantalla completa" title="Pantalla completa · F">⛶</button>
+    </nav>
+  </header>
+  <div class="reveal" aria-label="Presentación científica"><div class="slides" id="slides"></div></div>
+  <button id="exit-fullscreen" type="button" aria-label="Salir de pantalla completa" title="Salir de pantalla completa">↙</button>
+  <footer class="deck-footer">
+    <span id="position" class="mono" aria-live="polite"></span>
+    <span id="section-name"></span>
+    <div class="deck-arrows">
+      <button id="previous" type="button" aria-label="Anterior">←</button>
+      <button id="next" type="button" aria-label="Siguiente">→</button>
+    </div>
+  </footer>
+  <dialog id="index-dialog" aria-labelledby="index-title"><div class="dialog-head"><h2 id="index-title">Índice</h2><form method="dialog"><button aria-label="Cerrar índice">✕</button></form></div><ol id="index-list"></ol></dialog>
+  <dialog id="notes-dialog" aria-labelledby="notes-title"><div class="dialog-head"><h2 id="notes-title">Notas del expositor</h2><form method="dialog"><button aria-label="Cerrar notas">✕</button></form></div><div id="notes-content"></div></dialog>
+  <noscript>Activa JavaScript para abrir la presentación interactiva.</noscript>
+  <script defer src="vendor/reveal/reveal.js"></script>
+  <script defer src="vendor/katex/katex.min.js"></script>
+  <script defer src="vendor/d3/d3.min.js"></script>
+  <script defer src="vendor/g5/synthetic_pattern.js"></script>
+  <script defer src="vendor/g5/central_pattern.js"></script>
+  <script defer src="vendor/g5/patron_rotacion.js"></script>
+  <script defer src="vendor/g5/patron_concentrado.js"></script>
+  <script defer src="data/ensayos.js"></script>
+  <script defer src="videos/clips.js"></script>
+  <script defer src="diagrams/figuras.js"></script>
+  <script defer src="slides/contenido.js"></script>
+  <script defer src="scripts/interacciones.js"></script>
+  <script defer src="scripts/presentacion.js"></script>
+</body>
+</html>

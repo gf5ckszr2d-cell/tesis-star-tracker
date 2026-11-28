@@ -1,0 +1,396 @@
+(() => {
+  const { f,svg,text,line,dot } = fig;
+  const { example,after,before } = ensayos;
+  const $ = id => document.getElementById(id);
+  const range = (a,b) => Array.from({length:b-a+1},(_,i)=>a+i);
+  const degrees = value => f(value, Number.isInteger(value) ? 0 : 2) + "°";
+  const qText = values => "[" + values.map(v=>f(v,4)).join(" · ") + "]";
+  const pressed = (nodes, active) => nodes.forEach(node=>node.setAttribute("aria-pressed",String(node===active)));
+  const runButton = (node, effect) => {
+    node.addEventListener("click", effect);
+    if (node.tagName.toLowerCase() !== "button") node.addEventListener("keydown", event => {
+      if (["Enter"," "].includes(event.key)) { event.preventDefault(); effect(event); }
+    });
+  };
+  const camera = CentralPattern;
+  const pattern = G5ConcentratedPattern;
+  const raster = SyntheticPattern;
+  const {width,height} = pattern.reference;
+  const shiftX = pattern.shiftMm.x * width / camera.configuration.widthMm;
+  const shiftY = pattern.shiftMm.y * height / camera.configuration.heightMm;
+  const optics = pattern.optics;
+  const projectIntoPanel = (u,v) => {
+    const p = camera.toPanel(u,v,optics);
+    return { x:p.x+shiftX, y:p.y+shiftY };
+  };
+  const footprint = camera.boundary(projectIntoPanel);
+  function modelScene(pose) {
+    const model = pattern.frame(pose);
+    const stars = model.stars.map(({id,x,y}) => ({id,x:x+shiftX,y:y+shiftY}))
+      .filter(p=>p.x>=0 && p.x<width && p.y>=0 && p.y<height);
+    const visible = stars.filter(p=>camera.project({x:p.x-shiftX,y:p.y-shiftY},optics).inside).map(p=>p.id);
+    return {stars,visible};
+  }
+
+  function patternFigure(id, pose, cover = false) {
+    const scene = modelScene(pose);
+    const sx = x=>32+496*x/width, sy=y=>40+279*y/height;
+    const bounds = footprint.map(p=>sx(p.x).toFixed(2)+","+sy(p.y).toFixed(2)).join(" ");
+    const sources = scene.stars.map(p => {
+      const inFrame = scene.visible.includes(p.id);
+      const x=sx(p.x), y=sy(p.y);
+      return dot(x,y,inFrame?3.3:2.25,inFrame?"var(--data)":"var(--ref)")+
+        (inFrame ? `<circle cx="${x}" cy="${y}" r="7" class="grid da" opacity=".55"/>` : "");
+    }).join("");
+    const base = `<rect x="32" y="40" width="496" height="279" rx="8" fill="#080F1B" stroke="#355372"/>
+      <rect x="32" y="40" width="496" height="279" rx="8" fill="url(#${id}-grid)"/>
+      <path d="M280 41V318M33 179.5H527" class="grid dash"/>
+      <polygon points="${bounds}" class="beam"/>` + sources +
+      text(32,26,cover?"BANCO ÓPTICO / MODELO G5":"PANEL QHD","label tblue")+
+      text(32,345,"● REFERENCIA","label tref")+text(527,345,`● FOV · ${scene.visible.length} CENTROS`,"label tdata","end");
+    $(id).innerHTML=svg(560,360,"Patrón proyectado y huella del campo de visión",base,id);
+    return scene;
+  }
+
+  function setupArchitecture() {
+    const titles=["Adquisición","Detección y centroides","Identificación estelar","Determinación de actitud","Salida y diagnóstico"];
+    const details=[
+      "Configuración SCCB, sincronización del cuadro y luminancia Y8 para la BRAM.",
+      "Memoria de imagen → umbral y componentes → lista XY de punto fijo.",
+      "Lista XY → rayos unitarios → cuerdas y asociaciones con el catálogo G5.",
+      "Correspondencias y dos bases TRIAD → cuaternión y bandera de validez.",
+      "El top transmite la evidencia y el resultado. ARM y PC reciben y registran.",
+    ];
+    const nodes=[...document.querySelectorAll("[data-stage]")];
+    function select(node) {
+      const i=Number(node.dataset.stage);
+      pressed(nodes,node);
+      $("arch-title").textContent=titles[i];
+      $("arch-detail").textContent=details[i];
+    }
+    nodes.forEach(node=>runButton(node,()=>select(node)));
+    select(nodes[0]);
+  }
+
+  function setupPixels() {
+    const { crop } = example;
+    const threshold=$("threshold"), mask=$("mask"), centroid=$("centroid");
+    function render() {
+      const cutoff=Number(threshold.value), masked=mask.getAttribute("aria-pressed")==="true";
+      const marked=centroid.getAttribute("aria-pressed")==="true";
+      let sum=0,sx=0,sy=0, count=0;
+      const size=20, offset=61;
+      const pixels = crop.luma.map((v,i)=>{
+        const x=i%crop.side,y=Math.floor(i/crop.side),accepted=v>=cutoff;
+        if (accepted) {sum+=v;sx+=x*v;sy+=y*v;count++;}
+        const fill=masked ? (accepted ? `rgb(${Math.round(v*.27)},${Math.max(65,v)},${Math.round(v*.88)})` : "#0A1422") : `rgb(${v},${v},${v})`;
+        return `<rect x="${offset+x*size}" y="${8+y*size}" width="19" height="19" fill="${fill}"/>`;
+      }).join("");
+      const x=offset+size*(sx/sum+.5), y=8+size*(sy/sum+.5);
+      const cross=marked&&sum ? `<circle cx="${x}" cy="${y}" r="17" fill="none" class="crossline"/><path d="M${x-27} ${y}h54m-27 -27v54" class="crossline"/>` : "";
+      $("pixel-grid").innerHTML=svg(455,358,"Recorte de 17 por 17 píxeles y centroide",pixels+cross+
+        text(55,28,"Y","label","end")+text(416,345,"X","label"),"pixels");
+      $("threshold-value").textContent=cutoff;
+      $("pixel-readout").textContent=sum
+        ? `${count} píxeles · XY ≈ (${f(crop.x+sx/sum,3)}, ${f(crop.y+sy/sum,3)}) px`
+        : "Sin píxeles seleccionados en el recorte";
+    }
+    [mask,centroid].forEach(b=>b.addEventListener("click",()=>{b.setAttribute("aria-pressed",String(b.getAttribute("aria-pressed")!=="true"));render();}));
+    threshold.addEventListener("input",render);
+    render();
+  }
+
+  function setupPairs() {
+    const pairs=example.asociaciones;
+    const points=example.lista_centroides;
+    const id=i=>String(pairs[i].id_catalogo).padStart(2,"0");
+    let selected=[0,1];
+    $("pair-list").innerHTML=pairs.map((r,i)=>`<button type="button" data-pair="${i}" aria-label="Asociación ${r.indice_centroide} a catálogo ${id(i)}">C${r.indice_centroide}→${id(i)}</button>`).join("");
+    const buttons=[...$("pair-list").querySelectorAll("button")];
+    const pt=r=>[28+r.x*1.17,57+r.y*1.12];
+    function render() {
+      buttons.forEach((b,i)=>b.setAttribute("aria-pressed",String(selected.includes(i))));
+      const [a,b]=selected.map(i=>pairs[i]);
+      const [pa,pb]=[a,b].map(r=>pt(points.find(p=>p.indice===r.indice_centroide)));
+      const [va,vb]=[a.id_catalogo,b.id_catalogo].map(i=>example.catalog[i]);
+      const chord=va.reduce((s,v,i)=>s+(v-vb[i])**2,0);
+      const ctr=points.map(p=> {
+        const [x,y]=pt(p);
+        return dot(x,y,p.indice===a.indice_centroide||p.indice===b.indice_centroide?6:3.8)+
+          text(x+8,y-7,"C"+p.indice,"label");
+      }).join("");
+      const ra=[620+va[0]*72,134+va[1]*102];
+      const rb=[620+vb[0]*72,134+vb[1]*102];
+      const model = `<path d="M500 279Q618 90 696 113" class="grid dash"/>` +
+        line(495,278,...ra,"da")+line(495,278,...rb,"da")+line(...ra,...rb,"rf")+
+        dot(...ra,5,"var(--ref)")+dot(...rb,5,"var(--ref)")+
+        text(490,304,"origen de rayos","label")+text(537,331,"cuerda catálogo","label tref");
+      $("id-diagram").innerHTML=svg(710,355,"Centroides registrados y cuerda entre rayos del catálogo",
+        `<rect x="27" y="57" width="375" height="269" fill="url(#id-rays-grid)" stroke="#2B415B"/>`+
+        text(27,34,"PLANO DE IMAGEN · QVGA","label tblue")+text(481,34,"RAYOS · ROM","label tblue")+
+        line(...pa,...pb,"rf")+ctr+model,"id-rays");
+      $("pair-readout").textContent=`ROM ${id(selected[0])} ↔ ${id(selected[1])} · d² ≈ ${f(chord,5)}`;
+    }
+    buttons.forEach((btn,i)=>btn.addEventListener("click",()=>{
+      if (selected.includes(i)) return;
+      selected=[selected[1],i];
+      render();
+    }));
+    render();
+  }
+
+  // The reference operation matches laboratorio_banco_ui.js: Hamilton product, active Z·X·Y.
+  function multiply([a,b,c,d],[w,x,y,z]) {
+    return [a*w-b*x-c*y-d*z,a*x+b*w+c*z-d*y,a*y-b*z+c*w+d*x,a*z+b*y-c*x+d*w];
+  }
+  const rad=Math.PI/180;
+  function referenceQuaternion({yaw,pitch,roll}) {
+    const y=-yaw*rad/2,x=pitch*rad/2,z=-roll*rad/2;
+    return multiply([Math.cos(z),0,0,Math.sin(z)],multiply(
+      [Math.cos(x),Math.sin(x),0,0],[Math.cos(y),0,Math.sin(y),0]));
+  }
+  function setupTriad() {
+    const control=$("triad-view");
+    const q=example.cuaternion.map(v=>v/Math.hypot(...example.cuaternion));
+    const inv=[q[0],-q[1],-q[2],-q[3]];
+    const basis=[[1,0,0],[0,1,0],[0,0,1]];
+    const observed=basis.map(v=>multiply(multiply(q,[0,...v]),inv).slice(1));
+    function render() {
+      const angle=Number(control.value)*rad;
+      const project=([x,y,z])=>{
+        const a=Math.cos(angle)*x-Math.sin(angle)*z;
+        const b=Math.sin(angle)*x+Math.cos(angle)*z;
+        return [a*109,-y*97+b*50];
+      };
+      const draw=(x,y,vectors,color)=>{
+        const axes=vectors.map((v,i)=>{
+          const [a,b]=project(v);
+          return line(x,y,x+a,y+b,color,'marker-end="url(#triad-arrow)"')+
+            text(x+a+(a>=0?10:-10),y+b+(b>=0?15:-10),["x","y","z"][i],"label",a>=0?"start":"end");
+        }).join("");
+        return `<circle cx="${x}" cy="${y}" r="126" class="grid"/><ellipse cx="${x}" cy="${y}" rx="126" ry="44" class="grid dash"/>`+axes+dot(x,y,4);
+      };
+      $("triad-figure").innerHTML=svg(700,332,"Dos marcos tridimensionales con actitud medida",
+        draw(157,158,basis,"rf")+draw(538,158,observed,"at")+
+        line(296,158,394,158,"bl dash",'marker-end="url(#triad-arrow)"')+
+        text(347,139,"q FPGA","label tq","middle")+
+        text(157,315,"Marco de referencia","strong tref","middle")+
+        text(538,315,"Marco observado","strong tq","middle"),"triad");
+      $("triad-angle").textContent=degrees(Number(control.value));
+    }
+    control.addEventListener("input",render);
+    render();
+  }
+
+  function setupPackets(){
+    const formats=[
+      ["STY1","Imagen Y8","Transmite 320 × 240 niveles de luminancia y la identificación del cuadro."],
+      ["STC1","Lista de centroides","Incluye coordenadas, intensidad, área y estado del detector."],
+      ["STM1","Correspondencias","Relaciona índices de centroides y catálogo. Sirve para revisar la geometría."],
+      ["STQ3","Actitud y ciclos","Incluye bandera, q con 15 bits fraccionales y cuatro contadores de 32 bits: captura, centroides, identificación y TRIAD."],
+    ];
+    $("packets").innerHTML=formats.map(([id])=>`<button type="button" class="mono">${id}</button>`).join("");
+    const nodes=[...$("packets").children];
+    const select=i=>{
+      pressed(nodes,nodes[i]);
+      $("packet-title").textContent=formats[i][1];
+      $("packet-detail").textContent=formats[i][2];
+    };
+    nodes.forEach((node,i)=>node.addEventListener("click",()=>select(i)));
+    select(3);
+  }
+
+  function setupDoE() {
+    const pitches=[15,0,-15], yaws=[-24,0,24], rolls=[0,90,180,270];
+    $("doe-grid").innerHTML=rolls.map(roll=>`<div><p class="matrix-title">Roll ${roll}°</p><div class="matrix" aria-label="Roll ${roll} grados">${pitches.flatMap(x=>yaws.map(y=>
+      `<button type="button" data-coordinates="${x},${y},${roll}" aria-label="Pitch ${x}, yaw ${y}, roll ${roll} grados">✦</button>`)).join("")}</div></div>`).join("");
+    const cells=[...$("doe-grid").querySelectorAll("button")];
+    function select(cell){
+      pressed(cells,cell);
+      const [x,y,z]=cell.dataset.coordinates.split(",").map(Number);
+      $("doe-readout").textContent=`Pitch ${degrees(x)} · yaw ${degrees(y)} · roll ${degrees(z)} · 5 réplicas previstas`;
+    }
+    cells.forEach(b=>b.addEventListener("click",()=>select(b)));
+    select(cells[4]);
+  }
+
+  function setupPattern() {
+    const controls=["pitch","yaw","roll"].map($);
+    const ctx=$("pattern-preview").getContext("2d");
+    const image=ctx.createImageData(320,240);
+    const map=Array.from({length:320*240},(_,i)=>{
+      const { x,y }=projectIntoPanel(i%320,Math.floor(i/320));
+      const column=Math.floor(x), row=Math.floor(y);
+      return {i:row*width+column,dx:x-column,dy:y-row};
+    });
+    let scheduled=0;
+    function render() {
+      scheduled=0;
+      const pose=Object.fromEntries(controls.map(input=>[input.id,Number(input.value)]));
+      controls.forEach(input=>{
+        const label=degrees(pose[input.id]);
+        input.nextElementSibling.textContent=label;
+        input.setAttribute("aria-valuetext",label);
+      });
+      const scene=patternFigure("pattern-monitor",pose);
+      const pixels=raster.raster({...scene,settings:pattern.reference.settings});
+      for (let j=0;j<map.length;j++) {
+        const {i,dx,dy}=map[j];
+        const t=pixels[i]*(1-dx)+pixels[i+1]*dx;
+        const b=pixels[i+width]*(1-dx)+pixels[i+width+1]*dx;
+        const k=j*4;
+        image.data[k]=image.data[k+1]=image.data[k+2]=Math.round(t*(1-dy)+b*dy);
+        image.data[k+3]=255;
+      }
+      ctx.putImageData(image,0,0);
+      $("generator-q").textContent=qText(referenceQuaternion(pose));
+      $("visible-stars").textContent=`${scene.visible.length}/48 centros en FOV`;
+    }
+    const schedule=()=>{if (!scheduled) scheduled=requestAnimationFrame(render);};
+    function setPose(pose) {controls.forEach(el=>{el.value=pose[el.id];}); schedule();}
+    controls.forEach(input=>input.addEventListener("input",schedule));
+    $("pose-zero").addEventListener("click",()=>setPose({yaw:0,pitch:0,roll:0}));
+    $("pose-real").addEventListener("click",()=>setPose(example.escena.pose));
+    patternFigure("hero-figure",{yaw:0,pitch:0,roll:0},true);
+    render();
+  }
+
+  function setupVideo() {
+    const player=$("player"), still=$("video-still"), mark=$("media-mark");
+    const configured=window.clips;
+    const chapters=$("video-chapters");
+    configured.forEach((clip,i)=>{
+      const button=document.createElement("button");
+      button.type="button";
+      button.className="chapter";
+      const index=document.createElement("span");
+      index.textContent=String(i+1).padStart(2,"0");
+      button.append(index,document.createTextNode(" "+clip.title));
+      chapters.append(button);
+      button.addEventListener("click",()=>select(i));
+    });
+    const buttons=[...chapters.children];
+    let current;
+    function select(i){
+      current=configured[i];
+      player.pause();
+      pressed(buttons,buttons[i]);
+      const ready=Boolean(current.src);
+      player.hidden=!ready; still.hidden=mark.hidden=ready;
+      if (ready) player.src=current.src;
+      else {player.removeAttribute("src");player.load();}
+      $("clip-detail").textContent=current.detail;
+      $("clip-status").textContent=ready ? current.title : "Clip pendiente de incorporar";
+      $("clip-annotation").textContent="";
+    }
+    player.addEventListener("timeupdate",()=>{
+      const annotations=current.notes.filter(note=>note.at <= player.currentTime);
+      $("clip-annotation").textContent=annotations.at(-1)?.text ?? "";
+    });
+    player.addEventListener("error",()=>{$("clip-status").textContent="No se pudo abrir el archivo del capítulo."});
+    select(0);
+  }
+
+  function plot(target,label,opts={}) {
+    const w=500,h=opts.h??240;
+    const margin={left:46,right:17,top:15,bottom:43};
+    d3.select("#"+target).selectAll("*").remove();
+    const s=d3.select("#"+target).append("svg").attr("viewBox",`0 0 ${w} ${h}`)
+      .attr("role","img").attr("aria-label",label);
+    return {s,w,h,margin};
+  }
+
+  function axes({s,w,h,margin:m},x,y,xy,yy,xFormat){
+    s.append("g").attr("transform",`translate(0,${h-m.bottom})`).call(d3.axisBottom(x).ticks(6).tickFormat(xFormat??(v=>v)));
+    s.append("g").attr("transform",`translate(${m.left},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(v=>v));
+    s.append("text").attr("x",w-m.right).attr("y",h-5).attr("text-anchor","end").text(xy);
+    s.append("text").attr("x",m.left+4).attr("y",m.top+3).text(yy);
+  }
+  const modes={
+    latency:{value:r=>r.ms, label:"Procesamiento (ms)", domain:[3.5,5.1], limit:5, caption:"100 mediciones · línea amarilla en 5,00 ms."},
+    error:{value:r=>r.error, label:"Error angular (°)", domain:[0,1.5], caption:"84 errores individuales · K1 compara el RMSE global."},
+    validity:{caption:"Bandera de actitud válida sobre 100 peticiones."},
+  };
+  function histogram(mode) {
+    const spec=modes[mode];
+    const frame=plot("pilot-hist",spec.label??"Resultado válido o inválido");
+    const {s,w,h,margin:m}=frame;
+    if(mode==="validity"){
+      const items=[{label:"Válida",n:ensayos.pilot.valid,color:"var(--data)"},{label:"Inválida",n:after.length-ensayos.pilot.valid,color:"var(--q)"}];
+      const x=d3.scaleLinear([0,100],[97,w-m.right-13]);
+      const y=d3.scaleBand(items.map(t=>t.label),[38,166]).padding(.32);
+      s.selectAll("rect").data(items).join("rect").attr("x",x(0)).attr("y",d=>y(d.label))
+        .attr("width",d=>x(d.n)-x(0)).attr("height",y.bandwidth()).attr("fill",d=>d.color).attr("rx",3);
+      s.selectAll(".rate-label").data(items).join("text").attr("x",12).attr("y",d=>y(d.label)+y.bandwidth()/2+4)
+        .text(d=>d.label);
+      s.selectAll(".rate-value").data(items).join("text").attr("x",d=>x(d.n)+7).attr("y",d=>y(d.label)+y.bandwidth()/2+4).text(d=>d.n);
+      s.append("line").attr("class","limit").attr("x1",x(80)).attr("x2",x(80)).attr("y1",26).attr("y2",173);
+      s.append("text").attr("class","threshold-label").attr("x",x(80)).attr("y",18).attr("text-anchor","middle").text("80 %");
+      s.append("g").attr("transform","translate(0,182)").call(d3.axisBottom(x).ticks(5));
+    } else {
+      const x=d3.scaleLinear(spec.domain,[m.left,w-m.right]);
+      const bins=d3.bin().domain(spec.domain).thresholds(x.ticks(12))(after.map(spec.value).filter(v=>v!==null));
+      const y=d3.scaleLinear([0,d3.max(bins,d=>d.length)+3],[h-m.bottom,m.top+6]).nice();
+      axes(frame,x,y,spec.label,"Tomas",v=>f(v,1));
+      s.selectAll("rect").data(bins).join("rect").attr("x",d=>x(d.x0)+1).attr("y",d=>y(d.length))
+        .attr("width",d=>Math.max(0,x(d.x1)-x(d.x0)-2)).attr("height",d=>y(0)-y(d.length)).attr("fill",mode==="error"?"var(--q)":"var(--data)")
+        .append("title").text(d=>`${f(d.x0,2)}–${f(d.x1,2)}: ${d.length} tomas`);
+      if(spec.limit){
+        s.append("line").attr("class","limit").attr("x1",x(spec.limit)).attr("x2",x(spec.limit)).attr("y1",m.top).attr("y2",h-m.bottom);
+      }
+    }
+    $("hist-caption").textContent=spec.caption;
+  }
+  function posePlot(target,mode) {
+    const frame=plot(target,"Mapa de poses en yaw y pitch, con roll en el detalle");
+    const {s,w,h,margin:m}=frame;
+    const x=d3.scaleLinear([-25,25],[m.left,w-m.right]);
+    const y=d3.scaleLinear([-16,16],[h-m.bottom,m.top+9]);
+    const rollColor=d3.scaleSequential(d3.interpolateViridis).domain([0,360]);
+    const color = r=>mode==="roll" ? rollColor(r.pose.roll) : r.valida?"var(--data)":"var(--q)";
+    const description = r=>`Toma ${r.foto} · X ${degrees(r.pose.pitch)} · Y ${degrees(r.pose.yaw)} · Z ${degrees(r.pose.roll)} · ${r.valida?"válida":"inválida"} · ${f(r.ms,3)} ms`;
+    axes(frame,x,y,"Yaw (°)","Pitch (°)");
+    const circles=s.selectAll(".point").data(after).join("circle").attr("class","point")
+      .attr("cx",r=>x(r.pose.yaw)).attr("cy",r=>y(r.pose.pitch)).attr("r",r=>r.valida?4:4.7)
+      .attr("fill",color).attr("opacity",.88);
+    if(mode!=="roll") circles.attr("tabindex",0).attr("role","button").attr("aria-label",description)
+      .on("click focus",(_,r)=>{$("pose-caption").textContent=description(r);})
+      .on("keydown",(e,r)=>{if(["Enter"," "].includes(e.key)){e.preventDefault();$("pose-caption").textContent=description(r);}});
+    circles.append("title").text(description);
+  }
+  function setupCharts() {
+    posePlot("paired-poses","roll");
+    const label="Poses reales · turquesa válida · violeta inválida.";
+    function render(mode){
+      histogram(mode);
+      $("pose-caption").textContent=label;
+      posePlot("pilot-poses",mode);
+    }
+    document.querySelector("[data-tabs=result]").addEventListener("tabchange",event=>render(event.detail));
+    render("latency");
+    const x0=11,y0=17;
+    $("pair-outcome").innerHTML=svg(395,125,"79 válidas en ambos, 5 recuperadas y 16 inválidas en ambos",
+      after.map((r,i)=>{
+        const kind=r.valida?(before[i].valida?"var(--data)":"var(--ref)"):"#3D4960";
+        const x=x0+(i%20)*18,y=y0+Math.floor(i/20)*16;
+        return `<rect x="${x}" y="${y}" width="12" height="11" rx="2" fill="${kind}"><title>Pose ${i+1}: ${before[i].valida?"válida":"inválida"} → ${r.valida?"válida":"inválida"}</title></rect>`;
+      }).join("")+text(11,114,"● Válida en ambas","label tdata")+text(185,114,"● Recuperada","label tref"),"matched");
+  }
+
+  function setupTabs() {
+    document.querySelectorAll("[data-tabs]").forEach(container=>{
+      const name=container.dataset.tabs;
+      const keys=[...container.querySelectorAll("[data-show]")];
+      const panels=[...document.querySelectorAll(`[data-group="${name}"]`)];
+      keys.forEach(key=>key.addEventListener("click",()=>{
+        pressed(keys,key);
+        panels.forEach(panel=>panel.hidden=panel.dataset.panel!==key.dataset.show);
+        container.dispatchEvent(new CustomEvent("tabchange",{detail:key.dataset.show}));
+      }));
+    });
+  }
+  window.mountInteractions=()=>{
+    setupArchitecture();setupPixels();setupPairs();setupTriad();setupPackets();
+    setupDoE();setupPattern();setupVideo();setupTabs();setupCharts();
+  };
+})();
