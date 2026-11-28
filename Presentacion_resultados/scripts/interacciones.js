@@ -585,28 +585,80 @@
   function setupCoverDetails() {
     const dialog=$("cover-dialog");
     const svg=(w,h,body)=>'<svg viewBox="0 0 '+w+' '+h+'" aria-hidden="true">'+body+'</svg>';
-    const camera='<path d="M-60 -28 29 -28 59 -10 59 28 -30 28 -60 9Z" fill="#203854" stroke="#60a5fa"/><path d="M-60 -28 -30 -10 59 -10M-30 -10v38" fill="none" stroke="#60a5fa"/><ellipse cx="22" cy="9" rx="22" ry="16" fill="#0b1220" stroke="#2dd4bf"/><ellipse cx="22" cy="9" rx="12" ry="9" fill="#14243a" stroke="#60a5fa"/>';
-    const stars=[[22,60],[75,30],[120,65],[194,27],[268,62],[323,37],[363,113],[23,216],[72,288],[327,273],[379,209],[270,312],[160,303],[29,139]];
+    const stars=Array.from({length:150},(_,i)=>{
+      const x=(17+i*157.31)%400,y=(24+i*i*3.173+i*43.21)%340;
+      return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i%13===0?1.65:.48+i%4*.13}" fill="${i%4===0?"#91c9ff":"#f0f6ff"}" opacity="${.27+i%7*.104}"/>`;
+    }).join("");
     $("cover-attitude").innerHTML=svg(400,340,`
-      <g fill="#fbbf24">${stars.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${i%3===0?2.5:1.4}"/>`).join("")}</g>
-      <g fill="none" stroke="#3d5878"><circle cx="200" cy="168" r="111"/><ellipse cx="200" cy="168" rx="47" ry="111"/><ellipse cx="200" cy="168" rx="111" ry="38"/>
-      <path d="M61 226 337 105 M200 36v263 M61 117l278 104" stroke-dasharray="4 5"/></g>
-      <path id="cover-look" d="M200 168 337 105" stroke="#fbbf24" stroke-width="2" stroke-dasharray="5 5"/>
-      <g transform="translate(200 168)"><g id="cover-camera">${camera}</g></g>
-      <g class="cover-axes" fill="#94a3b8"><text x="340" y="102" id="cover-axis-X">X</text><text x="208" y="49" id="cover-axis-Y">Y</text><text x="342" y="232" id="cover-axis-Z">Z</text></g>`);
+      <defs><radialGradient id="orbit-bg"><stop stop-color="#17233a"/><stop offset="1" stop-color="#03060c"/></radialGradient></defs>
+      <rect width="400" height="340" rx="8" fill="url(#orbit-bg)"/>${stars}
+      <g fill="none" stroke="#3d5878" opacity=".72"><circle cx="202" cy="178" r="106"/><ellipse cx="202" cy="178" rx="48" ry="106"/><ellipse cx="202" cy="178" rx="106" ry="39" transform="rotate(-18 202 178)"/></g>
+      <g id="cover-camera"></g>
+      <g class="cover-axes" fill="#94a3b8"><text x="334" y="153" id="cover-axis-X">X</text><text x="180" y="62" id="cover-axis-Y">Y</text><text x="118" y="252" id="cover-axis-Z">Z</text></g>`);
+    const faces=[];
+    function box([x,y,z],[w,h,d],colors,edge="#7089a4") {
+      const points=[[x,y,z],[x+w,y,z],[x+w,y+h,z],[x,y+h,z],[x,y,z+d],[x+w,y,z+d],[x+w,y+h,z+d],[x,y+h,z+d]];
+      [[0,1,2,3],[4,5,6,7],[0,1,5,4],[3,2,6,7],[0,3,7,4],[1,2,6,5]].forEach((indices,i)=>
+        faces.push({points:indices.map(n=>points[n]),fill:colors[i%colors.length],edge}));
+    }
+    box([-32,-26,-22],[64,52,62],["#9e884e","#e0ca8e","#f4ddb0","#74603b","#a7915a","#c2a470"]);
+    box([-115,-4,-6],[230,8,12],["#91a3b6","#bccbd8"]);
+    for(const start of [-120,47]) {
+      for(let col=0;col<4;col++){
+        for(let row=0;row<3;row++){
+          box([start+col*18,-18,row*13-19],[17,3,12],["#162b50","#244774","#4074a5"],"#5a83a7");
+        }
+      }
+    }
+    const ring=(z,r)=>Array.from({length:24},(_,i)=>{
+      const a=i*Math.PI/12;
+      return [Math.cos(a)*r,Math.sin(a)*r,z];
+    });
+    const barrel=ring(38,18),rim=ring(73,20),glass=ring(73.4,15.5);
+    rim.forEach((point,i)=>{
+      const next=(i+1)%rim.length;
+      const light=Math.round(139+56*Math.cos(i*Math.PI/12+.5));
+      faces.push({points:[barrel[i],barrel[next],rim[next],point],fill:`rgb(${light+25},${light+17},${light})`,edge:"none"});
+    });
+    faces.push({points:rim,fill:"#d3b779",edge:"#f1d68f"},{points:glass,fill:"#081522",edge:"#213c56"});
+    const viewX=.28,viewY=-.62;
+    const optics=ring(197,62);
+    function rotate([x,y,z],axis,angle) {
+      const c=Math.cos(angle),s=Math.sin(angle);
+      return [[x,c*y-s*z,s*y+c*z],[c*x+s*z,y,-s*x+c*z],[c*x-s*y,s*x+c*y,z]][axis];
+    }
+    function drawSatellite(axis,angle) {
+      const project=point=>{
+        const [x,y,z]=rotate(rotate(rotate(point,axis,angle),1,viewY),0,viewX);
+        const scale=490/(490-z);
+        return [227+x*scale,193+y*scale,z];
+      };
+      const point=([x,y])=>`${x.toFixed(1)},${y.toFixed(1)}`;
+      const aperture=project([0,0,74]), field=optics.map(project);
+      const contour=field.map(point).join(" ");
+      const panels=faces.map(({points,fill,edge})=>{
+        const projected=points.map(project);
+        return {depth:projected.reduce((sum,p)=>sum+p[2],0)/projected.length,svg:`<polygon points="${projected.map(point).join(" ")}" fill="${fill}" stroke="${edge}" stroke-width=".75"/>`};
+      }).sort((a,b)=>a.depth-b.depth);
+      $("cover-camera").innerHTML=`<g fill="none" stroke="#8ed6ff" opacity=".58">
+        <polygon points="${contour}" fill="#60a5fa" fill-opacity=".09"/>
+        ${[5,13,21].map(i=>`<polyline points="${point(aperture)} ${point(field[i])}"/>`).join("")}
+        </g>${panels.map(panel=>panel.svg).join("")}`;
+    }
     const cells=Array.from({length:25},(_,i)=>`<rect class="cover-cell" x="${33+i%5*17}" y="${28+Math.floor(i/5)*17}" width="12" height="12" rx="2"/>`).join("");
     $("cover-chips").innerHTML=svg(390,138,`
       <g fill="#14243a" stroke="#60a5fa"><rect x="20" y="15" width="108" height="108" rx="8"/><rect x="245" y="27" width="103" height="82" rx="8"/></g>
       <path d="M39 34H107M39 51H107M39 68H107M39 85H107M39 102H107M39 34V102M56 34V102M73 34V102M90 34V102M107 34V102" stroke="#527496"/>${cells}
       <path d="M255 84h19V49h22v35h19V49h24" fill="none" stroke="#94a3b8" stroke-width="3"/>
       <text x="141" y="73" fill="#60a5fa">FPGA</text><text x="354" y="73" fill="#94a3b8">MCU</text>`);
-    $("cover-chain").innerHTML=svg(390,125,`
-      <path d="M18 64h350" stroke="#3d5878" stroke-dasharray="4 5"/>
-      <path d="M112 18h164l22 18v68H112Z" fill="#0f1d30" stroke="#527496"/>
-      <g transform="translate(114 61) scale(1.4)">${camera}</g>
-      <rect x="197" y="34" width="84" height="52" rx="6" fill="#16324d" stroke="#60a5fa"/>
-      <path d="M166 61h31m84 0h62l-8-5m8 5-8 5" fill="none" stroke="#2dd4bf" stroke-width="2"/>
-      <text x="209" y="67" fill="#f8fafc">FPGA</text><text x="348" y="67" fill="#c084fc">q</text>`);
+    $("cover-chain").innerHTML=svg(240,125,`
+      <rect x="68" y="28" width="84" height="84" rx="8" fill="#142b45" stroke="#60a5fa" stroke-width="1.6"/>
+      <rect x="77" y="37" width="66" height="66" rx="4" fill="none" stroke="#345677"/>
+      <text x="110" y="75" text-anchor="middle" fill="#f8fafc">FPGA</text>
+      <path d="M145 40l17-14" stroke="#60a5fa" stroke-width="8"/>
+      <circle cx="172" cy="23" r="17" fill="#27415c" stroke="#91bdf4" stroke-width="2"/>
+      <circle cx="172" cy="23" r="11" fill="#091425" stroke="#2dd4bf"/>
+      <circle cx="169" cy="20" r="3" fill="#9cdfff"/>`);
     const axes=["X","Y","Z"];
     const patterns=[[0,5,10,15,20,21,22,23,24],[2,7,10,11,12,13,14,17,22]];
     const cellsNodes=[...dialog.querySelectorAll(".cover-cell")];
@@ -616,10 +668,7 @@
       const phase=Math.floor(elapsed/2600);
       const axis=phase%3;
       const progress=elapsed%2600/2600;
-      const angle=22*Math.sin(Math.PI*progress);
-      const pose=[`skewX(${angle}) scale(1 ${1-angle/120})`,`skewY(${angle}) scale(${1-angle/105} 1)`,`rotate(${angle})`][axis];
-      $("cover-camera").setAttribute("transform",pose);
-      $("cover-look").setAttribute("transform",`translate(200 168) ${pose} translate(-200 -168)`);
+      drawSatellite(axis,.36*Math.sin(Math.PI*progress));
       axes.forEach((label,i)=>{
         const node=$("cover-axis-"+label);
         node.textContent=i===axis?label+(progress<.5?" +":" −"):label;
@@ -630,8 +679,12 @@
     $("cover-details").addEventListener("click",()=>{
       dialog.showModal();
       const start=performance.now();
+      let previous=-Infinity;
       const tick=now=>{
-        animate(Math.max(0,now-start));
+        if(now-previous>=30){
+          animate(Math.max(0,now-start));
+          previous=now;
+        }
         if(dialog.open) frame=requestAnimationFrame(tick);
       };
       if(reduced) animate(0);
