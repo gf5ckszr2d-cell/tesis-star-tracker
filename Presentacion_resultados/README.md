@@ -12,7 +12,7 @@ Presentación científica interactiva de 19 escenas sobre el avance de tesis en 
 
 ## Fuentes y actualización
 
-La exposición presenta el ensayo físico de 100 poses, los criterios documentados en los tres LAP, el reporte temporal de Vivado y las 25 repeticiones XSim.
+La exposición presenta el ensayo físico de 100 poses, el DoE-02 provisional de 216 peticiones, los criterios de los tres LAP y el reporte temporal de Vivado.
 
 | Evidencia | Ubicación de origen |
 |---|---|
@@ -31,7 +31,7 @@ Los cuatro archivos de `vendor/g5/` conservan los algoritmos del repositorio. La
 ## Videos
 
 1. Copia cada clip autorizado a `videos/`. Usa un nombre sencillo como `adquisicion.mp4`, con video H.264/AAC para reproducción amplia.
-2. En `videos/clips.js`, escribe la ruta relativa con comillas dobles, por ejemplo `src: "videos/adquisicion.mp4"`. La vista ofrece los capítulos con un archivo declarado. Conserva las cuatro entradas.
+2. En `videos/clips.js`, escribe la ruta relativa con comillas dobles, por ejemplo `src: "videos/adquisicion.mp4"`. Los cuatro capítulos se abren sobre «Toma de prueba». Si la ruta está vacía, se muestra «Video por incorporar».
 3. En `notes`, añade anotaciones con segundos de inicio, como `[{ at: 8.5, text: "Cuadro Y8 completo recibido" }]`. El reproductor muestra la última marca alcanzada y ofrece los controles nativos.
 4. Prueba el archivo localmente y actualiza `main`. El empaquetador solo incluye los clips declarados en ese manifiesto.
 

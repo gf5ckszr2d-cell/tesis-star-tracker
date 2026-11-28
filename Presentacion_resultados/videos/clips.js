@@ -1,6 +1,6 @@
 window.clips = [
-  { title: "Generación del patrón", detail: "Mostrar el giro XYZ confirmado y la huella fija de cámara.", src: "", notes: [] },
-  { title: "Adquisición", detail: "Mostrar el disparo y la llegada del cuadro Y8 completo.", src: "", notes: [] },
-  { title: "Procesamiento", detail: "Mostrar centroides, correspondencias y las marcas de ciclo.", src: "", notes: [] },
-  { title: "Resultado", detail: "Mostrar la bandera, el cuaternión y la diferencia angular.", src: "", notes: [] },
+  { title: "Calibración con la cruz", detail: "Vista de la escena y alineación de la cámara al capturar la cruz de referencia.", src: "", notes: [] },
+  { title: "Prueba en el origen", detail: "Captura y estimación de actitud con el generador en X = Y = Z = 0°.", src: "", notes: [] },
+  { title: "Prueba con giro", detail: "Captura con una orientación distinta del origen y comparación con la pose del generador.", src: "", notes: [] },
+  { title: "Prueba automatizada", detail: "Secuencia automatizada que aplica la pose, solicita la captura y registra el resultado.", src: "", notes: [] },
 ];

@@ -447,14 +447,11 @@
   }
 
   function setupVideo() {
-    const player=$("player"), still=$("video-still"), mark=$("media-mark");
-    const configured=window.clips.filter(clip=>clip.src);
-    if (!configured.length) return;
+    const player=$("player"), dialog=$("video-dialog"), status=$("clip-status");
+    const detail=$("clip-detail"), annotation=$("clip-annotation");
     const chapters=$("video-chapters");
-    chapters.hidden=false;
-    $("clip-detail").hidden=false;
-    $("clip-annotation").hidden=false;
-    configured.forEach((clip,i)=>{
+    let current;
+    window.clips.forEach((clip,i)=>{
       const button=document.createElement("button");
       button.type="button";
       button.className="chapter";
@@ -462,26 +459,37 @@
       index.textContent=String(i+1).padStart(2,"0");
       button.append(index,document.createTextNode(" "+clip.title));
       chapters.append(button);
-      button.addEventListener("click",()=>select(i));
+      button.addEventListener("click",()=>{
+        current=clip;
+        $("clip-title").textContent=clip.title;
+        detail.textContent=clip.detail;
+        annotation.hidden=true;
+        annotation.textContent="";
+        player.hidden=!clip.src;
+        status.hidden=Boolean(clip.src);
+        status.textContent="Video por incorporar";
+        if(clip.src) player.src=clip.src;
+        dialog.showModal();
+      });
     });
-    const buttons=[...chapters.children];
-    let current;
-    function select(i){
-      current=configured[i];
+    dialog.addEventListener("close",()=>{
+      if(dialog.open) return;
       player.pause();
-      pressed(buttons,buttons[i]);
-      player.hidden=false; still.hidden=mark.hidden=true;
-      player.src=current.src;
-      $("clip-detail").textContent=current.detail;
-      $("clip-status").textContent=current.title;
-      $("clip-annotation").textContent="";
-    }
-    player.addEventListener("timeupdate",()=>{
-      const annotations=current.notes.filter(note=>note.at <= player.currentTime);
-      $("clip-annotation").textContent=annotations.at(-1)?.text ?? "";
+      current=undefined;
+      player.removeAttribute("src");
+      player.load();
     });
-    player.addEventListener("error",()=>{$("clip-status").textContent="No se pudo abrir el archivo del capítulo."});
-    select(0);
+    player.addEventListener("timeupdate",()=>{
+      const note=current?.notes.filter(note=>note.at<=player.currentTime).at(-1);
+      annotation.textContent=note?.text??"";
+      annotation.hidden=!note;
+    });
+    player.addEventListener("error",()=>{
+      if(!current?.src) return;
+      player.hidden=true;
+      status.hidden=false;
+      status.textContent="No se pudo abrir el video.";
+    });
   }
 
   function plot(target,label,opts={}) {

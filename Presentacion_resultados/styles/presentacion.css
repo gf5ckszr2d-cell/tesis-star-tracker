@@ -146,6 +146,11 @@ a:hover{text-decoration:underline}
 .media-mark{position:absolute;bottom:9px;left:9px;background:#14243A;padding:6px 9px;font:13px var(--mono)}
 .chapter{display:flex;gap:11px;text-align:left;align-items:center}
 .chapter span{color:var(--ref);font-family:var(--mono)}
+.video-chapters{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.video-chapters button{font-size:15px;min-height:40px}
+.video-grid .stack{gap:8px}
+.doe-levels{font-size:23px}
+.doe-levels :is(th,td){padding-block:17px}
 .proof-line{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
 .arch-summary{display:flex;justify-content:space-between;align-items:center;gap:14px}
 .arch-actions{display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-end;flex:none}
@@ -189,6 +194,10 @@ dialog{color:var(--ink);background:var(--bg);border:1px solid var(--line);border
 dialog::backdrop{background:#050911bd}
 .dialog-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .dialog-head h2{margin:0;font-size:24px}
+#video-dialog{width:min(900px,calc(100% - 28px));max-height:90vh}
+.video-dialog-frame{display:grid;place-items:center;background:#070e1a;border:1px solid var(--line);border-radius:8px;margin-top:15px;min-height:110px}
+.video-dialog-frame video{display:block;width:100%;max-height:62vh}
+#clip-status,#clip-detail{color:var(--muted)}
 #index-list{padding-left:34px;columns:2;column-gap:35px}
 #index-list li{margin:8px 0;break-inside:avoid;color:var(--muted);font-size:15px}
 #notes-content{line-height:1.55;color:var(--muted)}

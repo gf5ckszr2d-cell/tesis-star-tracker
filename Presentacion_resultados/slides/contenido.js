@@ -90,7 +90,7 @@
     return `<div class="lap-register"><h3>Registro por corrida</h3>
     <table class="compact-table"><thead><tr><th scope="col">Corrida</th><th scope="col">X (°)</th><th scope="col">Y (°)</th><th scope="col">Z (°)</th>${fields.map(name=>`<th scope="col">${name}</th>`).join("")}</tr></thead>
     <tbody>${[1,2,3].map(n=>`<tr><th scope="row">${n}</th>${"<td>—</td>".repeat(3+fields.length)}</tr>`).join("")}</tbody></table>
-    <p class="minor">DoE-01 · 36 poses × 5 réplicas = 180 corridas previstas.</p></div>`;
+    <p class="minor">DoE-02 provisional · 36 poses × 6 réplicas = 216 peticiones previstas.</p></div>`;
   }
 
   add("lap-01","LAP-01 · Exactitud angular",group[2],"Comparar dos cuaterniones normalizados, expresados en el mismo marco.",
@@ -99,7 +99,7 @@
     <div class="lap-formulas">${math("e_i=\\frac{360}{\\pi}\\arccos\\!\\bigl(\\min(1,|q_{ref,i}\\cdot q_{FPGA,i}|)\\bigr)")}
     ${math("\\mathrm{RMSE}=\\sqrt{\\frac{1}{n_v}\\sum_i e_i^2}")}</div>
     <span class="protocol-key">Criterio LAP · RMSE ≤ 1,00°</span></div>
-    ${lapRows(["q ref.","q FPGA","Error (°)"])}</div>`,
+    ${lapRows(["Error (°)","Evidencia"])}</div>`,
     `Fuente · ${link("Protocolo LAP-01 en Drive","https://drive.google.com/file/d/1DcBpGmBuXAbTsb8qmVQ69a30H3eOcCMQ/view?usp=drivesdk")}`,
     "<p>El valor absoluto hace equivalentes q y −q. Los dos cuaterniones se expresan en el mismo marco y se normalizan. El RMSE se calcula con los errores angulares registrados frente a la referencia del G5.</p>");
 
@@ -109,25 +109,36 @@
     ${math("K_2=100\\;\\frac{N_{\\text{actitudes válidas}}}{N_{\\text{peticiones ejecutadas}}}")}
     <div class="rail lap-validity"><span class="chip data">Válida</span><fieldset><legend>Inválida</legend><div class="rail"><span>Sin imagen</span><span>Sin respuesta</span><span>Actitud inválida</span></div></fieldset></div>
     <span class="protocol-key">Criterio LAP · ≥ 80 %</span></div>
-    ${lapRows(["Validez","Estado o incidencia"])}</div>`,
+    ${lapRows(["Validez","Coincidencias"])}</div>`,
     `Fuente · ${link("Protocolo LAP-02 en Drive","https://drive.google.com/file/d/1n05LaWBMHW_THwlT494cA1oCSLmhWisd/view?usp=drivesdk")}`,
-    "<p>El indicador cuenta la bandera de validez de la PL. Las peticiones sin imagen o sin solución permanecen en el total. El lote consta de 100 peticiones.</p>");
+    "<p>El indicador cuenta la bandera de validez de la PL. Las peticiones sin imagen o sin solución permanecen en el total. El DoE-02 prevé 216 peticiones en seis rondas.</p>");
 
   add("lap-03","LAP-03 · Latencia de procesamiento",group[2],"La ventana de K3 comienza al disponer del cuadro y termina al finalizar TRIAD.",
     `<div class="protocol-layout"><div class="stack"><figure>${captureTimeline()}</figure>
     ${math("t_{\\mathrm{PL}}\\,[\\mathrm{ms}]=10^3\\frac{C_{cent}+C_{id}+C_{triad}}{f_{\\mathrm{clk}}}")}
     <p class="minor">C · ciclos por etapa. Frecuencia de reloj · 125 MHz.</p>
-    <span class="protocol-key">Criterio LAP · ≤ 5,00 ms por toma verificable</span></div>
-    ${lapRows(["Ciclos cent. / ID / TRIAD","Tiempo (ms)"])}</div>`,
+    <span class="protocol-key">Criterio LAP · ≤ 5,00 ms por toma verificable</span>
+    <p class="minor">5,00 ms equivalen a 625 000 ciclos.</p></div>
+    ${lapRows(["Ciclos cent.","Ciclos ID","Ciclos TRIAD","Tiempo (ms)"])}</div>`,
     `Fuente · ${link("Protocolo LAP-03 en Drive","https://drive.google.com/file/d/1eBFsxjji4jGGknAYGp-pKebK-L3texEP/view?usp=drivesdk")}`,
-    "<p>Ocho nanosegundos por ciclo a 125 MHz. La ventana K3 comprende centroide, reconstrucción geométrica e identificación en su contador común, y TRIAD. La adquisición y UART tienen sus propios intervalos.</p>");
+    "<p>Ocho nanosegundos por ciclo a 125 MHz. La ventana K3 comprende centroide, reconstrucción geométrica e identificación en su contador común, y TRIAD. Se reporta cuántas peticiones tuvieron una medición disponible.</p>");
 
-  add("doe","Orientaciones del ensayo físico",group[2],"Cada petición registra la pose de referencia, la salida de actitud y los ciclos de procesamiento.",
+  add("doe-02","Diseño experimental · DoE-02",group[2],"Matriz factorial confirmatoria provisional para caracterizar el efecto de la orientación.",
+    `<div class="split"><table class="compact-table doe-levels"><thead><tr><th>Eje</th><th>Factor</th><th>Niveles de giro</th></tr></thead><tbody>
+    <tr><th scope="row">X</th><td>Pitch</td><td>−15°, 0°, +15°</td></tr>
+    <tr><th scope="row">Y</th><td>Yaw</td><td>−24°, 0°, +24°</td></tr>
+    <tr><th scope="row">Z</th><td>Roll</td><td>0°, 90°, 180°, 270°</td></tr>
+    </tbody></table><div class="stack"><div class="num">216</div><h3>Peticiones previstas</h3><p>36 poses × 6 réplicas, una por pose en cada ronda.</p><p class="minor">Orden aleatorio reproducible · una matriz común para los tres LAP.</p></div></div>
+    <p class="minor annotated raster-note">La tasa de actitudes válidas dimensiona el lote. Se registran error angular, validez y tiempo de procesamiento.</p>`,
+    "Fuente · Documentacion/Ensayos_G5/DoE_02 · README y matriz provisional",
+    "<p>El piloto estima la variabilidad. La tasa válida de 0,84 con margen de cinco puntos y 95 % de confianza nominal requiere 207 peticiones bajo independencia. Se redondea a seis réplicas por pose para equilibrar las 36 celdas. La matriz permanece provisional.</p>");
+
+  add("doe","Orientaciones del ensayo físico",group[2],"El piloto registró 100 poses pseudoaleatorias y repitió el mismo orden para comparar las dos versiones.",
     `<div class="split"><div class="stack"><div class="num large">${pilot.n}</div><h3>Orientaciones registradas</h3>
     ${flow("doe-flow",[["Pose XYZ","estímulo G5"],["Captura","luminancia QVGA"],["STQ3","actitud · ciclos","tdata"]])}</div>
     <figure><div class="chart" id="paired-poses"></div><figcaption>Pitch y yaw registrados · el color codifica roll</figcaption></figure></div>`,
     `Fuente · ${link("Registro físico del 26 de noviembre",evidenceFile("Datos/Lote_G5_100_20261126_183816_142016.jsonl"))}`,
-    "<p>El registro asocia cada petición con la pose programada en el generador G5. Los LAP usan el error de actitud, la bandera de validez y los contadores de procesamiento del mismo conjunto de orientaciones.</p>");
+    "<p>El gráfico muestra las poses registradas del piloto. Cada petición se asocia con la pose programada en el generador G5, la salida de actitud y los ciclos de procesamiento.</p>");
 
   add("banco","Banco experimental G5",group[3],"Se rota el estímulo digital con monitor y cámara fijos.",
     `<div class="slide-tools" data-tabs="banco">${button("Vista superior",'data-show="planta" aria-pressed="true"')}${button("Vista frontal",'data-show="frente" aria-pressed="false"')}</div>
@@ -163,14 +174,14 @@
   };
   add("videos","Toma de prueba",group[4],`Toma ${take.foto} · imagen Y8 registrada por la Arty Z7-10.`,
     `<div class="video-grid"><figure class="surface"><div class="clip-screen">
-    <img id="video-still" src="assets/captura-piloto.png" width="320" height="240" alt="Imagen Y8 de la toma 01"><video id="player" controls playsinline preload="metadata" hidden></video><span class="media-mark" id="media-mark">Captura registrada · toma ${take.foto}</span></div>
-    <figcaption class="frame-label" id="clip-status" aria-live="polite">Luminancia Y8 · 320 × 240 px</figcaption></figure>
+    <img src="assets/captura-piloto.png" width="320" height="240" alt="Imagen Y8 de la toma 01"><span class="media-mark">Captura registrada · toma ${take.foto}</span></div>
+    <figcaption class="frame-label">Luminancia Y8 · 320 × 240 px</figcaption></figure>
     <div class="stack"><table class="compact-table"><thead><tr><th>Eje</th><th>Referencia G5</th><th>Medido por FPGA</th><th>Error</th></tr></thead><tbody>
     ${axes.map(([label,key,out])=>`<tr><td>${label}</td><td>${f(take.pose[key],2)}°</td><td>${f(estimate[out],3)}°</td><td>${f(example.comparacion.error_ejes[out],3)}°</td></tr>`).join("")}</tbody></table>
     ${kv([["Validez",take.valida?"Actitud válida":"Actitud inválida"],["Error angular",`${f(take.error,3)}°`],["Procesamiento",`${f(take.ms,3)} ms`]])}
     <p class="minor">Captura ${f(take.captura/125000,3)} ms · total hasta actitud ${f(take.captura/125000+take.ms,3)} ms.</p>
     <p class="minor">Centroides ${f(take.stages[0]/125000,3)} ms · identificación ${f(take.stages[1]/125000,3)} ms · TRIAD ${f(take.stages[2]/125000,3)} ms.</p>
-    <div class="stack" id="video-chapters" hidden></div><p class="minor" id="clip-detail" hidden></p><p class="minor q" id="clip-annotation" hidden></p></div></div>`,
+    <div id="video-chapters" class="video-chapters" aria-label="Videos de demostración"></div></div></div>`,
     "Fuente · imagen Y8 y registro de la toma 01",
     "<p>Los ángulos medidos se obtienen del cuaternión registrado. El error global compara orientaciones. El tiempo K3 suma los ciclos de centroides, identificación y TRIAD.</p>");
 
@@ -215,8 +226,8 @@
     `Fuentes · ${link("Registros del entorno G5 y LAP")} · reportes Vivado y XSim`,
     "<p>Concluir con las mediciones del banco, los resultados de procesamiento y el alcance experimental del diseño.</p>");
 
-  const [bank]=deck.splice(deck.findIndex(entry=>entry.id==="banco"),1);
-  deck.splice(deck.findIndex(entry=>entry.id==="lap-01"),0,bank);
+  const methods=["banco","generador","doe-02","doe"].map(id=>deck.splice(deck.findIndex(entry=>entry.id===id),1)[0]);
+  deck.splice(deck.findIndex(entry=>entry.id==="lap-01"),0,...methods);
   const [hardware]=deck.splice(deck.findIndex(entry=>entry.id==="evolucion"),1);
   deck.push(hardware);
   window.deck = deck;
