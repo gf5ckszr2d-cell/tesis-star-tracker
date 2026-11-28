@@ -361,6 +361,49 @@
     select(3);
   }
 
+  function poseCycle(slideId,control,render,visible=()=>true,autoplay=false) {
+    let enabled=autoplay&&!matchMedia("(prefers-reduced-motion:reduce)").matches;
+    let timer, phase=0;
+    function sync(){
+      clearInterval(timer);
+      control.textContent=enabled?"Pausar giro":"Animar giro";
+      if(!enabled||document.hidden||!visible()||Reveal.getCurrentSlide?.()?.id!==slideId) return;
+      timer=setInterval(()=>{
+        phase+=.045;
+        render({pitch:12*Math.sin(phase),yaw:20*Math.sin(phase*.8),roll:360*((phase*.18)%1)});
+      },125);
+    }
+    control.addEventListener("click",()=>{enabled=!enabled;sync();});
+    Reveal.on("slidechanged",sync);
+    Reveal.on("ready",sync);
+    document.addEventListener("visibilitychange",sync);
+    sync();
+    return {stop(){enabled=false;sync();},sync};
+  }
+
+  function setupBench(){
+    const tabs=document.querySelector('[data-tabs="banco"]');
+    const panel=$("bench-front");
+    function render(pose){
+      const scene=modelScene(pose);
+      const stars=scene.stars.map(p=>dot(160+520*p.x/width,32+238*p.y/height,3.1,
+        scene.visible.includes(p.id)?"var(--data)":"var(--ref)")).join("");
+      panel.innerHTML=svg(840,326,"Vista frontal del monitor G5 detrás de la cámara OV7670",
+        `<rect x="150" y="22" width="540" height="258" rx="16" fill="#111e30" stroke="#60a5fa"/>
+         <rect x="160" y="32" width="520" height="238" rx="11" fill="url(#bench-front-svg-grid)"/>
+         ${stars}<path d="M355 104h130v82H355z" class="grid da dash"/>
+         <path d="M403 278V306H374m29 0h64m-30 0v-28" class="line bl"/>
+         <rect x="378" y="228" width="84" height="55" rx="8" class="node"/>
+         <circle cx="420" cy="255" r="18" fill="#0e1b2c" stroke="#60a5fa"/>`+
+        dot(420,255,8)+text(479,260,"OV7670","label tblue")+text(680,305,"Samsung Odyssey G5","label","end"),
+        "bench-front-svg");
+      $("bench-angles").textContent=`X ${degrees(pose.pitch)} · Y ${degrees(pose.yaw)} · Z ${degrees(pose.roll)}`;
+    }
+    render({pitch:0,yaw:0,roll:0});
+    const cycle=poseCycle("banco",$("bench-motion"),render,()=>!panel.parentElement.hidden,true);
+    tabs.addEventListener("tabchange",cycle.sync);
+  }
+
   function setupPattern() {
     const controls=["pitch","yaw","roll"].map($);
     const ctx=$("pattern-preview").getContext("2d");
@@ -395,9 +438,10 @@
     }
     const schedule=()=>{if (!scheduled) scheduled=requestAnimationFrame(render);};
     function setPose(pose) {controls.forEach(el=>{el.value=pose[el.id];}); schedule();}
-    controls.forEach(input=>input.addEventListener("input",schedule));
-    $("pose-zero").addEventListener("click",()=>setPose({yaw:0,pitch:0,roll:0}));
-    $("pose-real").addEventListener("click",()=>setPose(example.escena.pose));
+    const cycle=poseCycle("generador",$("pose-motion"),setPose);
+    controls.forEach(input=>input.addEventListener("input",()=>{cycle.stop();schedule();}));
+    $("pose-zero").addEventListener("click",()=>{cycle.stop();setPose({yaw:0,pitch:0,roll:0});});
+    $("pose-real").addEventListener("click",()=>{cycle.stop();setPose(example.escena.pose);});
     patternFigure("hero-figure",{yaw:0,pitch:0,roll:0},true);
     render();
   }
@@ -533,6 +577,6 @@
   }
   window.mountInteractions=()=>{
     setupArchitecture();setupPixels();setupGeometry();setupPairs();setupTriad();setupPackets();
-    setupPattern();setupVideo();setupTabs();setupCharts();
+    setupPattern();setupVideo();setupTabs();setupBench();setupCharts();
   };
 })();

@@ -79,7 +79,7 @@
       const fromY=y+closed/2, toY=next.y+closed/2;
       const right=next.x>x;
       if(isLast){
-        return {d:`M${x+w} ${fromY}H${compact?352:1126}V${compact?547:317}H${compact?8:14}V${toY}H${next.x}`};
+        return {d:`M${x+w} ${fromY}H${compact?352:1126}V${compact?34:47}H${compact?8:14}V${toY}H${next.x}`};
       }
       if(y===next.y){
         const start=right?x+w:x,end=right?next.x:next.x+w;
@@ -110,8 +110,8 @@
         </g>
       </g>`;
     }).join("");
-    return svg(compact?360:1140,compact?559:333,"Flujo de adquisición, procesamiento y salida hacia la computadora",
-      `<rect x="5" y="5" width="${compact?350:1130}" height="${compact?549:323}" rx="14" fill="url(#arch-grid)" class="circuit-board"/>`+
+    return svg(compact?360:1140,compact?535:283,"Flujo de adquisición, procesamiento y salida hacia la computadora",
+      `<rect x="5" y="5" width="${compact?350:1130}" height="${compact?525:273}" rx="14" fill="url(#arch-grid)" class="circuit-board"/>`+
       text(compact?180:24,compact?27:36,"ARTY Z7-10 · PL A 125 MHz","label tblue",compact?"middle":"start")+
       routes+stages+
       `<g class="circuit-energy" aria-hidden="true" visibility="hidden"><circle r="20"/><circle r="27"/><path d="M-36 0h10m52 0h10M0-36v10m0 52v10"/><circle class="energy-origin" r="4"/></g>

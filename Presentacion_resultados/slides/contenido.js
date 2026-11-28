@@ -92,8 +92,8 @@
     ${math("e_i=\\frac{360}{\\pi}\\arccos\\!\\bigl(\\min(1,|q_{ref,i}\\cdot q_{FPGA,i}|)\\bigr)")}
     ${math("\\mathrm{RMSE}=\\sqrt{\\frac{1}{n_v}\\sum_i e_i^2}")}
     <span class="protocol-key">Criterio LAP · RMSE ≤ 1,00°</span></div>
-    <div class="protocol-steps"><h3>Condiciones y registro</h3><p>Verificar cero, alineación, convención de ejes y versión del patrón.</p><p>Confirmar pose, capturar y guardar la salida válida.</p><p>Informar tamaño de muestra y poses sin solución junto con LAP-02.</p></div></div>`,
-    `Fuente · ${link("Protocolo LAP-01",evidenceFile("Informes/LAP_01_Exactitud.docx"))} · estructura del ejemplo FAT`,
+    <div class="protocol-steps"><h3>Registro por corrida</h3><p>Confirmar banco, cámara, catálogo y pose.</p><p>Guardar cuaternión de referencia, cuaternión FPGA y diferencia angular.</p><p>Conservar también las peticiones inválidas y asociar imagen, JSON y pose.</p></div></div>`,
+    `Fuente · ${link("Protocolo LAP-01 en Drive","https://drive.google.com/file/d/1DcBpGmBuXAbTsb8qmVQ69a30H3eOcCMQ/view?usp=drivesdk")}`,
     "<p>El valor absoluto hace equivalentes q y −q. Los dos cuaterniones se expresan en el mismo marco y se normalizan. El RMSE se calcula con los errores angulares registrados frente a la referencia del G5.</p>");
 
   add("lap-02","LAP-02 · Actitudes válidas",group[2],"La unidad de análisis es cada petición ejecutada, con su resultado y su estado.",
@@ -102,16 +102,16 @@
     ${math("K_2=100\\;\\frac{N_{\\text{actitudes válidas}}}{N_{\\text{peticiones ejecutadas}}}")}
     <div class="rail"><span class="chip data">Válida</span><span class="chip">Sin imagen</span><span class="chip">Sin respuesta</span><span class="chip">Actitud inválida</span></div>
     <span class="protocol-key">Criterio LAP · ≥ 80 %</span></div>
-    <div class="protocol-steps"><h3>Condiciones y registro</h3><p>Fijar un plazo para clasificar una petición sin respuesta.</p><p>Registrar imagen, centroides, coincidencias y bandera.</p><p>Informar éxitos por pose y desglosar fallos según evidencia.</p></div></div>`,
-    `Fuente · ${link("Protocolo LAP-02",evidenceFile("Informes/LAP_02_Actitud_valida.docx"))} · estructura del ejemplo FAT`,
+    <div class="protocol-steps"><h3>Registro por corrida</h3><p>Configurar la pose y solicitar una captura.</p><p>Guardar imagen, centroides, coincidencias, estado y motivo del fallo.</p><p>Contabilizar todas las peticiones con su evidencia asociada.</p></div></div>`,
+    `Fuente · ${link("Protocolo LAP-02 en Drive","https://drive.google.com/file/d/1n05LaWBMHW_THwlT494cA1oCSLmhWisd/view?usp=drivesdk")}`,
     "<p>El indicador cuenta la bandera de validez de la PL. Las peticiones sin imagen o sin solución permanecen en el total. El lote consta de 100 peticiones.</p>");
 
   add("lap-03","LAP-03 · Latencia de procesamiento",group[2],"La ventana de K3 comienza al disponer del cuadro y termina al finalizar TRIAD.",
     `<div class="protocol-layout"><div class="stack"><figure>${captureTimeline()}</figure>
     ${math("t_{\\mathrm{PL}}\\,[\\mathrm{ms}]=\\frac{C_{cent}+C_{id}+C_{triad}}{125\\,000}")}
     <span class="protocol-key">Criterio LAP · ≤ 5,00 ms por toma verificable</span></div>
-    <div class="protocol-steps"><h3>Condiciones y registro</h3><p>Verificar bitstream, STQ3, 125 MHz y reporte temporal.</p><p>Registrar ciclos y cobertura para salidas válidas e inválidas.</p><p>Informar promedio, dispersión, mínimo, máximo y excedencias.</p></div></div>`,
-    `Fuente · ${link("Protocolo LAP-03",evidenceFile("Informes/LAP_03_Latencia.docx"))} · ${link("Medición FPGA",evidenceFile("Informes/latencia_fpga.md"))}`,
+    <div class="protocol-steps"><h3>Registro por corrida</h3><p>Confirmar la pose y solicitar una captura.</p><p>Guardar los ciclos de centroides, identificación y TRIAD y el tiempo total.</p><p>Conservar las peticiones inválidas junto con su imagen, JSON y pose.</p></div></div>`,
+    `Fuente · ${link("Protocolo LAP-03 en Drive","https://drive.google.com/file/d/1eBFsxjji4jGGknAYGp-pKebK-L3texEP/view?usp=drivesdk")}`,
     "<p>Ocho nanosegundos por ciclo a 125 MHz. La ventana K3 comprende centroide, reconstrucción geométrica e identificación en su contador común, y TRIAD. La adquisición y UART tienen sus propios intervalos.</p>");
 
   add("doe","Orientaciones del ensayo físico",group[2],"Cada petición registra la pose de referencia, la salida de actitud y los ciclos de procesamiento.",
@@ -122,7 +122,9 @@
     "<p>El registro asocia cada petición con la pose programada en el generador G5. Los LAP usan el error de actitud, la bandera de validez y los contadores de procesamiento del mismo conjunto de orientaciones.</p>");
 
   add("banco","Banco experimental G5",group[3],"Se rota el estímulo digital con monitor y cámara fijos.",
-    `<figure>${bench(optics)}</figure><p class="minor annotated">El campo de visión del modelo se obtiene de las focales y las dimensiones QVGA.</p>`,
+    `<div class="slide-tools" data-tabs="banco">${button("Vista superior",'data-show="planta" aria-pressed="true"')}${button("Vista frontal",'data-show="frente" aria-pressed="false"')}</div>
+    <figure data-panel="planta" data-group="banco">${bench(optics)}</figure>
+    <div data-panel="frente" data-group="banco" hidden><figure id="bench-front"></figure><div class="slide-tools">${button("Pausar giro",'id="bench-motion"')}<span class="readout" id="bench-angles"></span></div></div>`,
     "Fuente · geometría del generador G5 y metadatos de la toma 01",
     "<p>El modelo del banco usa 190 mm entre cámara y pantalla. Los ejes Xm y Zm corresponden al monitor y Xc/Zc al marco de cámara en planta. El monitor recibe el estímulo digital y la Arty procesa la captura de la OV7670.</p>");
 
@@ -133,21 +135,36 @@
     <label for="pitch">X · Pitch <input id="pitch" type="range" min="-17.69" max="17.38" step=".01" value="0"><output for="pitch"></output></label>
     <label for="yaw">Y · Yaw <input id="yaw" type="range" min="-24" max="24" step=".01" value="0"><output for="yaw"></output></label>
     <label for="roll">Z · Roll <input id="roll" type="range" min="0" max="360" step=".01" value="0"><output for="roll"></output></label></div>
-    <div class="slide-tools">${button("Pose cero",'id="pose-zero"')}${button("Pose de la toma 01",'id="pose-real"')}<output id="visible-stars"></output></div></div>
-    <div class="stack">${math("u=c_x+f_x X/Z,\\quad v=c_y+f_y Y/Z")}
-    <p>El generador reparte fuentes, gira sus rayos en orden Y → X → Z y los proyecta sobre el panel curvo.</p>
+    <div class="slide-tools">${button("Pose cero",'id="pose-zero"')}${button("Pose de la toma 01",'id="pose-real"')}${button("Animar giro",'id="pose-motion"')}<output id="visible-stars"></output></div></div>
+    <div class="stack">
+    <p>El patrón pseudoaleatorio distribuye 48 fuentes reproducibles. La escena gira en X, Y y Z. La cámara solo ve las estrellas que entran en su encuadre fijo.</p>
     <p class="minor">Modelo del banco · ${optics.distanceMm} mm · fₓ ${f(optics.focalX,1)} px · fᵧ ${f(optics.focalY,1)} px</p><div class="readout q" id="generator-q" aria-live="polite"></div>
-    <p class="minor">q de referencia · giro activo (w, x, y, z)</p></div></div>`,
+    <p class="minor">q de referencia · giro activo (w, x, y, z)</p>
+    <a class="chip" href="https://drive.google.com/file/d/1m5-OfxRMEKIGLlut02miMpJ23AZEHqsZ/view?usp=drivesdk" target="_blank" rel="noopener">Abrir plataforma en Drive</a></div></div>`,
     "Fuente · patron_concentrado.js, central_pattern.js, patron_rotacion.js y raster original del G5",
     "<p>Se reutilizan los algoritmos originales de generación, rotación, proyección y raster. La vista de cámara usa la huella fija y el muestreo bilineal del generador. El cuaternión usa la convención de giro activo del banco, conjugada cuando se requiere llevarlo al marco de comparación del RTL. La vista es un cálculo geométrico.</p>");
 
-  add("videos","Captura del ensayo físico",group[4],"Imagen Y8 registrada por la Arty Z7-10 en el entorno G5.",
+  const take=ensayos.after[0];
+  const axes=[["X","pitch","x"],["Y","yaw","y"],["Z","roll","z"]];
+  const [w,x,y,z]=example.cuaternion.map((q,i)=>(i?-q:q)/Math.hypot(...example.cuaternion));
+  const deg=180/Math.PI;
+  const estimate={
+    x:Math.asin(Math.max(-1,Math.min(1,2*(y*z+w*x))))*deg,
+    y:Math.atan2(2*(x*z-w*y),1-2*(x*x+y*y))*deg,
+    z:(Math.atan2(2*(x*y-w*z),1-2*(x*x+z*z))*deg+360)%360,
+  };
+  add("videos","Toma de prueba",group[4],`Toma ${take.foto} · imagen Y8 registrada por la Arty Z7-10.`,
     `<div class="video-grid"><figure class="surface"><div class="clip-screen">
-    <img id="video-still" src="assets/captura-piloto.png" width="320" height="240" alt="Imagen Y8 registrada en la toma 01"><video id="player" controls playsinline preload="metadata" hidden></video><span class="media-mark" id="media-mark">Captura registrada · toma 01</span></div>
+    <img id="video-still" src="assets/captura-piloto.png" width="320" height="240" alt="Imagen Y8 de la toma 01"><video id="player" controls playsinline preload="metadata" hidden></video><span class="media-mark" id="media-mark">Captura registrada · toma ${take.foto}</span></div>
     <figcaption class="frame-label" id="clip-status" aria-live="polite">Luminancia Y8 · 320 × 240 px</figcaption></figure>
-    <div class="stack"><h3>Toma 01</h3>${kv([["Detección",`${example.lista_centroides.length} centroides`],["Identificación",`${example.asociaciones.length} correspondencias`],["Actitud",`Error angular ${f(example.comparacion.error_angular,3)}°`]])}<div class="stack" id="video-chapters" hidden></div><p class="minor" id="clip-detail" hidden></p><p class="minor q" id="clip-annotation" hidden></p></div></div>`,
-    "Fuente · imagen y registro de la toma 01",
-    "<p>La misma captura suministra los centroides, los rayos observados reconstruidos en la demostración y las correspondencias mostradas en identificación.</p>");
+    <div class="stack"><table class="compact-table"><thead><tr><th>Eje</th><th>Referencia G5</th><th>Medido por FPGA</th><th>Error</th></tr></thead><tbody>
+    ${axes.map(([label,key,out])=>`<tr><td>${label}</td><td>${f(take.pose[key],2)}°</td><td>${f(estimate[out],3)}°</td><td>${f(example.comparacion.error_ejes[out],3)}°</td></tr>`).join("")}</tbody></table>
+    ${kv([["Validez",take.valida?"Actitud válida":"Actitud inválida"],["Error angular",`${f(take.error,3)}°`],["Procesamiento",`${f(take.ms,3)} ms`]])}
+    <p class="minor">Captura ${f(take.captura/125000,3)} ms · total hasta actitud ${f(take.captura/125000+take.ms,3)} ms.</p>
+    <p class="minor">Centroides ${f(take.stages[0]/125000,3)} ms · identificación ${f(take.stages[1]/125000,3)} ms · TRIAD ${f(take.stages[2]/125000,3)} ms.</p>
+    <div class="stack" id="video-chapters" hidden></div><p class="minor" id="clip-detail" hidden></p><p class="minor q" id="clip-annotation" hidden></p></div></div>`,
+    "Fuente · imagen Y8 y registro de la toma 01",
+    "<p>Los ángulos medidos se obtienen del cuaternión registrado. El error global compara orientaciones. El tiempo K3 suma los ciclos de centroides, identificación y TRIAD.</p>");
 
   const { n,valid,rmse,proc } = pilot;
   add("resultados","Resultados del ensayo físico",group[5],"100 peticiones registradas en el entorno experimental G5.",
@@ -191,5 +208,7 @@
     `Fuentes · ${link("Registros del entorno G5 y LAP")} · reportes Vivado y XSim`,
     "<p>Concluir con las mediciones del banco, los resultados de procesamiento y el alcance experimental del diseño.</p>");
 
+  const [bank]=deck.splice(deck.findIndex(entry=>entry.id==="banco"),1);
+  deck.splice(deck.findIndex(entry=>entry.id==="lap-01"),0,bank);
   window.deck = deck;
 })();
