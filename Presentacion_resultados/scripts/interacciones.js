@@ -67,6 +67,7 @@
       pressed(nodes,node);
       $("arch-title").textContent=titles[i];
       $("arch-detail").textContent=details[i];
+      $("arch-more").dataset.detailTarget=node.dataset.detailTarget;
     }
     nodes.forEach(node=>runButton(node,()=>select(node)));
     select(nodes[0]);

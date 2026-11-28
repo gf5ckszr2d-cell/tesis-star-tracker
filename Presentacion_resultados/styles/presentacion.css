@@ -139,6 +139,9 @@ a:hover{text-decoration:underline}
 .chapter{display:flex;gap:11px;text-align:left;align-items:center}
 .chapter span{color:var(--ref);font-family:var(--mono)}
 .proof-line{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.arch-summary{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.arch-summary button{flex:none;font-size:17px;border-color:var(--data);color:var(--data)}
+.reveal{touch-action:pan-y}
 [hidden]{display:none!important}
 [data-panel] {margin-top:14px}
 .status-pill{font:15px var(--mono);border:1px solid var(--line);border-radius:3px;padding:6px 9px;color:var(--ref);display:inline-block}

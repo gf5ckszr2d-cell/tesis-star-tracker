@@ -24,8 +24,8 @@
       <figure><div id="hero-figure"></div><figcaption>Patrón de 48 fuentes · huella óptica del entorno G5</figcaption></figure></div>`);
 
   add("arquitectura","De la imagen al cuaternión",group[0],"Seis etapas funcionales en una arquitectura de procesamiento integrada.",
-   `<figure>${architecture()}</figure><div class="twocol proof-line"><div><h3 id="arch-title">Adquisición</h3><p id="arch-detail" aria-live="polite"></p></div>
-   <p class="minor">Selecciona una sección para seguir sus datos. La PC genera el estímulo. El ARM facilita disparo y transporte.</p></div>`,
+   `<figure>${architecture()}</figure><div class="arch-summary proof-line"><div><h3 id="arch-title">Adquisición</h3><p id="arch-detail" aria-live="polite"></p></div>
+   <button id="arch-more" type="button">Más detalles</button></div>`,
    "Fuente RTL · top_star_tracker, top_captura_centroide, captura y bloques de identificación y TRIAD",
    "<p>La reconstrucción y la identificación corresponden a estados sucesivos del mismo bloque VHDL. La BRAM separa la captura del procesamiento. El bloque de salida serializa los resultados.</p>");
 
@@ -56,7 +56,7 @@
 
   add("identificacion","Identificación por geometría",group[0],"Los rayos observados se comparan con el catálogo de 48 direcciones de referencia.",
     `<div class="split"><div id="id-diagram"></div><div class="stack">${math("d^2_{ij}=\\lVert \\hat u_i-\\hat u_j\\rVert^2")}
-    <p>Selecciona dos asociaciones para ver sus centroides y la cuerda calculada en el catálogo.</p><div class="pair-list" id="pair-list"></div><div class="readout" id="pair-readout" aria-live="polite"></div>
+    <p>Correspondencias de la toma 01 y cuerda entre rayos del catálogo.</p><div class="pair-list" id="pair-list"></div><div class="readout" id="pair-readout" aria-live="polite"></div>
     ${kv([["FSM","Forma rayos en punto fijo, busca por cuerda ancla, prueba hipótesis y elige por coincidencias y error."],["Salida","Índice observado ↔ ID de catálogo. Ocho asociaciones en la toma ilustrada."]])}</div></div>`,
     "Fuente RTL · identificar_estrellas y ROM de catálogo y pares G5 · asociaciones de la toma 01",
     "<p>El identificador calcula cuerdas cuadradas entre rayos. Usa la cuerda ancla y los intervalos de la ROM de pares para evaluar correspondencias. La interacción usa los resultados registrados y los vectores de referencia de la ROM.</p>");
@@ -156,7 +156,7 @@
     <div><div class="metric-label">K2 · ACTITUD VÁLIDA</div><div class="num">${valid} %</div><p class="minor">${valid}/${n} · criterio ≥ 80 %</p></div>
     <div><div class="metric-label">K3 · MÁXIMO OBSERVADO</div><div class="num">${f(proc.max,3)} ms</div><p class="minor">Media ${f(proc.mean,3)} ms · criterio ≤ 5,00 ms</p></div></div>
     <div class="slide-tools" data-tabs="result">${button("Latencia",'data-show="latency" aria-pressed="true"')}${button("Error angular",'data-show="error" aria-pressed="false"')}${button("Validez",'data-show="validity" aria-pressed="false"')}</div>
-    <div class="chart-layout"><figure><div class="chart" id="pilot-hist"></div><figcaption id="hist-caption"></figcaption></figure><figure><div class="chart" id="pilot-poses"></div><figcaption id="pose-caption">Poses reales · selecciona un punto para inspeccionarlo.</figcaption></figure></div>
+    <div class="chart-layout"><figure><div class="chart" id="pilot-hist"></div><figcaption id="hist-caption"></figcaption></figure><figure><div class="chart" id="pilot-poses"></div><figcaption id="pose-caption">Poses del ensayo físico.</figcaption></figure></div>
     <p class="minor annotated raster-note">K1 se calcula sobre ${valid} actitudes evaluables y K2 sobre las ${n} peticiones. K3 usa los ciclos de procesamiento.</p>`,
     `Fuente · ${link("Lote_G5_100_20261126_183816_142016.jsonl",evidenceFile("Datos/Lote_G5_100_20261126_183816_142016.jsonl"))} · procesamiento calculado a partir de los ciclos`,
     "<p>Se recalculó RMSE de los errores angulares registrados, el porcentaje sobre todas las peticiones y los milisegundos desde los ciclos por etapa. El RMSE global se compara con el umbral K1. El error máximo individual es 1,341°. En K3 se contrastan los 100 tiempos con el umbral por toma.</p>");

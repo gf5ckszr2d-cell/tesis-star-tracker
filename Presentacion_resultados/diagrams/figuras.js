@@ -17,12 +17,19 @@
   };
   const flow = (id, items) => svg(700,125,"Secuencia "+items.map(x=>x[0]).join(", "),boxes(items,id),id);
 
+  const architectureStages = [
+    ["adquisicion","Adquisición","YUV → Y8"],
+    ["centroides","Centroides","BRAM → XY"],
+    ["geometria","Geometría","XY → rayos"],
+    ["identificacion","Identificación","Rayos → IDs"],
+    ["actitud","Actitud","TRIAD → q"],
+    ["diagnostico","Salida","STY1 … STQ3"],
+  ];
   function architecture() {
-    const labels = [["Adquisición","YUV → Y8"],["Centroides","BRAM → XY"],["Geometría","XY → rayos"],["Identificación","Rayos → IDs"],["Actitud","TRIAD → q"],["Salida","STY1 … STQ3"]];
-    const stages = labels.map(([a,b],i) => {
+    const stages = architectureStages.map(([id,a,b],i) => {
       const x=24+i*184;
-      return `<g role="button" tabindex="0" aria-label="${a}" aria-pressed="${i===0}" data-stage="${i}">${node(x,138,165,98,a,b,i===4?"tq":i===2?"tdata":"tblue")}</g>` +
-        (i<labels.length-1?line(x+166,187,x+182,187,"bl",'marker-end="url(#arch-arrow)"'):"");
+      return `<g role="button" tabindex="0" aria-label="${a}" aria-pressed="${i===0}" data-stage="${i}" data-detail-target="${id}">${node(x,138,165,98,a,b,i===4?"tq":i===2?"tdata":"tblue")}</g>` +
+        (i<architectureStages.length-1?line(x+166,187,x+182,187,"bl",'marker-end="url(#arch-arrow)"'):"");
     }).join("");
     return svg(1140,344,"Arquitectura de la PL y sus enlaces auxiliares",
       `<rect x="7" y="94" width="1126" height="167" rx="8" fill="url(#arch-grid)" stroke="#60A5FA"/>`+
@@ -114,5 +121,5 @@
     return svg(650,230,"Tomas agrupadas por múltiplos del período observado de adquisición",
       line(25,y0,630,y0,"grid")+bars+text(630,219,"Múltiplo de ≈133,28 ms","label","end"),"acquisition-periods");
   }
-  window.fig = { f,svg,text,line,node,dot,flow,architecture,signals,bench,captureTimeline,angleComparison,acquisitionPeriods };
+  window.fig = { f,svg,text,line,node,dot,flow,architecture,architectureStages,signals,bench,captureTimeline,angleComparison,acquisitionPeriods };
 })();
