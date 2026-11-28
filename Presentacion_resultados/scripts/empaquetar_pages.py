@@ -33,8 +33,8 @@ def package(destination):
         raise ValueError("No se encontraron las fuentes de KaTeX.")
     manifest = (SITE / "videos/clips.js").read_text(encoding="utf-8")
     media = re.findall(r'\bsrc:\s*"([^"]*)"', manifest)
-    if len(media) != 4:
-        raise ValueError('Mantén las cuatro propiedades src con comillas dobles en clips.js.')
+    if len(media) != 5:
+        raise ValueError('Mantén las cinco propiedades src con comillas dobles en clips.js.')
     if any(name and not re.fullmatch(r"videos/[A-Za-z0-9_-]+\.(mp4|webm)", name) for name in media):
         raise ValueError("Los clips deben ser archivos MP4 o WebM locales de videos/.")
     paths = [*PUBLIC, *("vendor/katex/" + f for f in sorted(fonts)), *(m for m in media if m)]

@@ -135,7 +135,8 @@
 
   add("doe","Orientaciones del ensayo físico",group[2],"El piloto registró 100 poses pseudoaleatorias y repitió el mismo orden para comparar las dos versiones.",
     `<div class="split"><div class="stack"><div class="num large">${pilot.n}</div><h3>Orientaciones registradas</h3>
-    ${flow("doe-flow",[["Pose XYZ","estímulo G5"],["Captura","luminancia QVGA"],["STQ3","actitud · ciclos","tdata"]])}</div>
+    ${flow("doe-flow",[["Pose XYZ","estímulo G5"],["Captura","luminancia QVGA"],["STQ3","actitud · ciclos","tdata"]])}
+    <p class="minor">La tasa de validez observada (84 %) sirvió para dimensionar el DoE-02. Con un margen objetivo de ±5 puntos porcentuales se estimaron 207 peticiones y se planificaron 216 para equilibrar las 36 poses.</p></div>
     <figure><div class="chart" id="paired-poses"></div><figcaption>Pitch y yaw registrados · el color codifica roll</figcaption></figure></div>`,
     `Fuente · ${link("Registro físico del 26 de noviembre",evidenceFile("Datos/Lote_G5_100_20261126_183816_142016.jsonl"))}`,
     "<p>El gráfico muestra las poses registradas del piloto. Cada petición se asocia con la pose programada en el generador G5, la salida de actitud y los ciclos de procesamiento.</p>");
@@ -159,7 +160,8 @@
     <p>El patrón pseudoaleatorio distribuye 48 fuentes reproducibles. La escena gira en X, Y y Z. La cámara solo ve las estrellas que entran en su encuadre fijo.</p>
     <p class="minor">Modelo del banco · ${optics.distanceMm} mm · fₓ ${f(optics.focalX,1)} px · fᵧ ${f(optics.focalY,1)} px</p><div class="readout q" id="generator-q" aria-live="polite"></div>
     <p class="minor">q de referencia · giro activo (w, x, y, z)</p>
-    <a class="chip" href="laboratorio/patron_sintetico.html?v=registro-g5" target="_blank" rel="noopener">Abrir plataforma</a></div></div>`,
+    <a class="chip" href="laboratorio/patron_sintetico.html?v=registro-g5" target="_blank" rel="noopener">Abrir plataforma</a>
+    <div id="generator-video"></div></div></div>`,
     "Fuente · patron_concentrado.js, central_pattern.js, patron_rotacion.js y raster original del G5",
     "<p>Se reutilizan los algoritmos originales de generación, rotación, proyección y raster. La vista de cámara usa la huella fija y el muestreo bilineal del generador. El cuaternión usa la convención de giro activo del banco, conjugada cuando se requiere llevarlo al marco de comparación del RTL. La vista es un cálculo geométrico.</p>");
 
@@ -186,14 +188,14 @@
     "<p>Los ángulos medidos se obtienen del cuaternión registrado. El error global compara orientaciones. El tiempo K3 suma los ciclos de centroides, identificación y TRIAD.</p>");
 
   const { n,valid,rmse,proc } = pilot;
-  add("resultados","Resultados del ensayo físico",group[5],"100 peticiones registradas en el entorno experimental G5.",
+  add("resultados","Resultados del ensayo físico",group[5],`Lote piloto G5 · ${n} peticiones registradas.`,
     `<div class="metrics">
     <div><div class="metric-label">K1 · RMSE ANGULAR</div><div class="num">${f(rmse,3)}°</div><p class="minor">${valid} evaluables · criterio ≤ 1,00°</p></div>
     <div><div class="metric-label">K2 · ACTITUD VÁLIDA</div><div class="num">${valid} %</div><p class="minor">${valid}/${n} · criterio ≥ 80 %</p></div>
     <div><div class="metric-label">K3 · MÁXIMO OBSERVADO</div><div class="num">${f(proc.max,3)} ms</div><p class="minor">Media ${f(proc.mean,3)} ms · criterio ≤ 5,00 ms</p></div></div>
     <div class="slide-tools" data-tabs="result">${button("Latencia",'data-show="latency" aria-pressed="true"')}${button("Error angular",'data-show="error" aria-pressed="false"')}${button("Validez",'data-show="validity" aria-pressed="false"')}</div>
     <div class="chart-layout"><figure><div class="chart" id="pilot-hist"></div><figcaption id="hist-caption"></figcaption></figure><figure><div class="chart" id="pilot-poses"></div><figcaption id="pose-caption">Poses del ensayo físico.</figcaption></figure></div>
-    <p class="minor annotated raster-note">K1 se calcula sobre ${valid} actitudes evaluables y K2 sobre las ${n} peticiones. K3 usa los ciclos de procesamiento.</p>`,
+    <p class="minor annotated raster-note">DoE-02 · 216 peticiones previstas (36 poses × 6 réplicas).</p>`,
     `Fuente · ${link("Lote_G5_100_20261126_183816_142016.jsonl",evidenceFile("Datos/Lote_G5_100_20261126_183816_142016.jsonl"))} · procesamiento calculado a partir de los ciclos`,
     "<p>Se recalculó RMSE de los errores angulares registrados, el porcentaje sobre todas las peticiones y los milisegundos desde los ciclos por etapa. El RMSE global se compara con el umbral K1. El error máximo individual es 1,341°. En K3 se contrastan los 100 tiempos con el umbral por toma.</p>");
 

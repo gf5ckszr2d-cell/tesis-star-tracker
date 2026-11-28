@@ -449,7 +449,6 @@
   function setupVideo() {
     const player=$("player"), dialog=$("video-dialog"), status=$("clip-status");
     const detail=$("clip-detail"), annotation=$("clip-annotation");
-    const chapters=$("video-chapters");
     let current;
     window.clips.forEach((clip,i)=>{
       const button=document.createElement("button");
@@ -458,7 +457,7 @@
       const index=document.createElement("span");
       index.textContent=String(i+1).padStart(2,"0");
       button.append(index,document.createTextNode(" "+clip.title));
-      chapters.append(button);
+      $(clip.mount??"video-chapters").append(button);
       button.addEventListener("click",()=>{
         current=clip;
         $("clip-title").textContent=clip.title;
