@@ -146,9 +146,9 @@ a:hover{text-decoration:underline}
 .circuit-board{stroke:var(--line);stroke-width:1.5}
 .circuit-card{fill:#0d1b2e;stroke:#334862;stroke-width:1.5}
 .diagram .circuit-title{font-size:18px}
-.diagram .circuit-subtitle,.diagram .circuit-caption{font-size:13px}
+.diagram .circuit-subtitle{font-size:13px}
 .diagram .circuit-glyph{font-family:var(--mono);font-size:12px;font-weight:650}
-.circuit-icon,.circuit-track,.circuit-pulse{pointer-events:none}
+.circuit-form,.circuit-track,.circuit-chevron,.circuit-pulse,.circuit-outline,.circuit-energy{pointer-events:none}
 .circuit-icon :is(path,circle,rect){stroke-linecap:round;stroke-linejoin:round}
 .icon-plate{fill:#142b43;stroke:var(--blue);stroke-width:1.6}
 .icon-muted{fill:none;stroke:#40607a;stroke-width:1.2}
@@ -158,21 +158,18 @@ a:hover{text-decoration:underline}
 .icon-result{opacity:.85}
 .circuit-track{fill:none;stroke:#355677;stroke-width:2}
 .circuit-return{stroke-dasharray:5 6;stroke:#385471}
-.circuit-port{fill:#0d1b2e;stroke:#6595bd;stroke-width:1.5}
-.circuit-animating .flow-active .circuit-port{fill:var(--data);stroke:var(--data)}
-.circuit-animating .flow-active .circuit-card{fill:#142941}
-.diagram [role=button]:is(:hover,:focus-visible,[aria-pressed=true]) .circuit-card{stroke:var(--data);stroke-width:2.5}
+.circuit-track.route-active{stroke:var(--data);stroke-width:2.2}
+.circuit-chevron{fill:none;stroke:#849db9;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.flow-active .circuit-card{fill:#132840}
+.diagram [role=button]:is(:hover,:focus-visible,[aria-pressed=true]) .circuit-card{stroke:#7298bf;stroke-width:1.7}
+.circuit-outline{fill:none;stroke:var(--data);stroke-width:2;filter:drop-shadow(0 0 5px #2dd4bf70)}
+.circuit-energy{fill:none;stroke:#a2ffed;stroke-width:1;stroke-dasharray:2.4 3.6}
+.circuit-energy .energy-origin{fill:#c5fff5;stroke:none;filter:drop-shadow(0 0 7px var(--data))}
 .packet-glow{fill:#2dd4bf33;filter:drop-shadow(0 0 5px var(--data))}
 .flow-packet:not(.packet-active){display:none}
 .flow-packet rect{fill:#103936;stroke:var(--data)}
 .flow-packet :is(path,circle){fill:none;stroke:#a2ffed;stroke-width:1.2}
 .diagram .flow-packet text{font:750 10px var(--mono);fill:#a2ffed}
-.circuit-animating .flow-active .icon-beam{animation:circuit-flash .8s ease-out}
-.circuit-animating .flow-active .icon-result{animation:circuit-reveal .95s ease-out}
-.circuit-animating .flow-active .icon-satellite{transform-box:fill-box;transform-origin:center;animation:circuit-attitude 1.4s ease-in-out}
-@keyframes circuit-flash{0%,80%{opacity:.2}24%{opacity:1}}
-@keyframes circuit-reveal{0%,12%{opacity:.15}80%,100%{opacity:1}}
-@keyframes circuit-attitude{0%{transform:rotate(-13deg)}68%{transform:rotate(13deg)}100%{transform:rotate(0deg)}}
 .reveal{touch-action:pan-y}
 [hidden]{display:none!important}
 [data-panel] {margin-top:14px}

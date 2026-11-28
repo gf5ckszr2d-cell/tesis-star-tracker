@@ -65,8 +65,9 @@
     const narrow=matchMedia("(max-aspect-ratio:4/5) and (max-width:700px)");
     const reducedMotion=matchMedia("(prefers-reduced-motion:reduce)");
     const printing=new URLSearchParams(location.search).has("print-pdf");
-    const stepMs=1900, returnMs=2900, cycleMs=5*stepMs+returnMs;
-    let nodes, legs, pulse, packets, compact, selected=0, active=-1;
+    const stepMs=2950, returnMs=4100, cycleMs=5*stepMs+returnMs;
+    const holdAt=1250, leaveAt=1740, travelAt=2230;
+    let nodes, scenes, legs, pulse, packets, outline, energy, compact, selected=0, active=-1;
     let playing=!reducedMotion.matches&&!printing, frame=0, previousTime=null, elapsed=0;
     function select(i) {
       selected=i;
@@ -75,20 +76,64 @@
       $("arch-detail").textContent=details[i];
       $("arch-more").dataset.detailTarget=nodes[i].dataset.detailTarget;
     }
-    function paint() {
+    const mix=(a,b,t)=>a+(b-a)*t;
+    function ease(t) {
+      const x=Math.max(0,Math.min(1,t));
+      return x*x*(3-2*x);
+    }
+    function drawOutline(x,y,w,h){
+      outline.setAttribute("x",x-w/2);
+      outline.setAttribute("y",y-h/2);
+      outline.setAttribute("width",w);
+      outline.setAttribute("height",h);
+      outline.setAttribute("rx",Math.min(11,h*.35));
+    }
+    function paint(still=false) {
       const i=Math.min(5,Math.floor(elapsed/stepMs));
       if(active!==i){
         nodes[active]?.classList.remove("flow-active");
         packets[active]?.classList.remove("packet-active");
+        if(active>=0){
+          const old=scenes[active];
+          old.card.setAttribute("height",old.closed);
+          old.form.setAttribute("display","none");
+          legs[active].path.classList.remove("route-active");
+        }
         nodes[i].classList.add("flow-active");
         packets[i].classList.add("packet-active");
         active=i;
       }
-      const {path,length}=legs[i];
+      const {path,length,exit}=legs[i];
+      const scene=scenes[i];
+      const local=still?holdAt:elapsed-i*stepMs;
+      const opening=ease(local/690), closing=ease((local-leaveAt)/(travelAt-leaveAt));
+      const transferring=local>=travelAt;
+      const height=mix(scene.closed,scene.open,opening*(1-closing));
+      const fx=mix(mix(scene.cx,scene.x,opening),exit.x,closing);
+      const fy=mix(mix(scene.cy+scene.closed/2+8,scene.y,opening),exit.y,closing);
+      const scale=mix(.08+.92*opening,.06,closing);
+      scene.card.setAttribute("height",height);
+      scene.form.setAttribute("display",transferring?"none":"inline");
+      scene.form.setAttribute("opacity",opening*(1-closing));
+      scene.form.setAttribute("transform",`translate(${fx} ${fy}) scale(${scale})`);
+      if(scene.flash){
+        const flash=still?0:Math.max(0,1-Math.abs(local-790)/200);
+        scene.flash.style.opacity=.25+.75*flash;
+      }
+      if(scene.response) scene.response.style.opacity=still?1:ease((local-440)/430);
+      energy.setAttribute("visibility",!still&&local<690?"visible":"hidden");
+      energy.setAttribute("opacity",Math.sin(Math.PI*opening));
+      energy.setAttribute("transform",`translate(${fx} ${fy}) scale(${.18+opening*.93})`);
       const segmentMs=i===5?returnMs:stepMs;
-      const fraction=Math.max(0,(elapsed-i*stepMs-950)/(segmentMs-950));
+      const fraction=ease((local-travelAt)/(segmentMs-travelAt));
       const point=path.getPointAtLength(length*fraction);
+      pulse.setAttribute("visibility",transferring?"visible":"hidden");
       pulse.setAttribute("transform",`translate(${point.x} ${point.y})`);
+      path.classList.toggle("route-active",transferring);
+      outline.setAttribute("visibility","visible");
+      if(transferring) drawOutline(point.x,point.y,22,18);
+      else drawOutline(mix(scene.cx,exit.x,closing),mix(scene.cy+height/2,exit.y,closing),
+        mix(scene.width,22,closing),mix(height,18,closing));
     }
     function tick(now) {
       if(previousTime!==null) elapsed=(elapsed+now-previousTime)%cycleMs;
@@ -100,9 +145,8 @@
       cancelAnimationFrame(frame);
       previousTime=null;
       const running=playing&&!document.hidden&&Reveal.getCurrentSlide?.()?.id==="arquitectura";
-      host.classList.toggle("circuit-animating",running);
-      pulse.setAttribute("visibility",playing?"visible":"hidden");
       toggle.textContent=playing?"Pausar ciclo":"Reanudar ciclo";
+      if(!playing) paint(true);
       if(running) frame=requestAnimationFrame(tick);
     }
     function layout() {
@@ -111,19 +155,43 @@
       compact=useCompact;
       host.innerHTML=fig.architecture(compact);
       nodes=[...host.querySelectorAll("[data-stage]")];
-      legs=[...host.querySelectorAll("[data-flow-leg]")].map(path=>({path,length:path.getTotalLength()}));
+      scenes=nodes.map(node=>{
+        const card=node.querySelector(".circuit-card"), form=node.querySelector(".circuit-form");
+        const width=Number(card.getAttribute("width"));
+        return {card,form,width,closed:Number(card.getAttribute("height")),open:Number(card.dataset.expandedHeight),
+          cx:Number(card.getAttribute("x"))+width/2,cy:Number(card.getAttribute("y")),
+          x:Number(form.dataset.x),y:Number(form.dataset.y),flash:form.querySelector(".icon-beam"),
+          response:form.querySelector(".icon-result")};
+      });
+      legs=[...host.querySelectorAll("[data-flow-leg]")].map(path=>({path,length:path.getTotalLength(),exit:path.getPointAtLength(0)}));
       pulse=host.querySelector(".circuit-pulse");
+      outline=host.querySelector(".circuit-outline");
+      energy=host.querySelector(".circuit-energy");
       packets=[...pulse.querySelectorAll("[data-flow-packet]")];
-      nodes.forEach((node,i)=>runButton(node,()=>select(i)));
+      nodes.forEach((node,i)=>runButton(node,()=>{
+        select(i);
+        elapsed=i*stepMs+(playing?0:holdAt);
+        paint(!playing);
+        sync();
+      }));
       select(selected);
       active=-1;
-      paint();
+      paint(!playing);
       sync();
     }
     toggle.hidden=printing;
-    toggle.addEventListener("click",()=>{playing=!playing;sync();});
+    toggle.addEventListener("click",()=>{
+      playing=!playing;
+      if(!playing){
+        elapsed=active*stepMs+holdAt;
+        select(active);
+      }
+      sync();
+    });
     document.addEventListener("visibilitychange",sync);
-    reducedMotion.addEventListener("change",event=>{if(event.matches){playing=false;sync();}});
+    reducedMotion.addEventListener("change",event=>{
+      if(event.matches){playing=false;elapsed=active*stepMs+holdAt;sync();}
+    });
     narrow.addEventListener("change",layout);
     Reveal.on("resize",layout);
     Reveal.on("ready",sync);

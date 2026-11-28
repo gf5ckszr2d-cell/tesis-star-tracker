@@ -68,24 +68,29 @@
   ];
 
   function architecture(compact=false) {
-    const w=compact?152:165, h=compact?144:204;
+    const w=compact?152:165, h=compact?144:204, closed=compact?55:73;
     const places=architectureStages.map((_,i)=>{
       if(!compact) return {x:24+i*184,y:62};
       const row=Math.floor(i/2), col=row%2?1-i%2:i%2;
       return {x:col?190:18,y:42+row*168};
     });
-    const ports=places.map(({x,y})=>[x+w/2,y+h+(compact?-12:27)]);
-    const segments=ports.map(([x,y],i)=>{
-      const [nx,ny]=ports[(i+1)%ports.length];
-      if(i===ports.length-1) return compact
-        ? `M${x} ${y}H352V548H8V${ny}H${nx}`
-        : `M${x} ${y}H1120V358H18V${ny}H${nx}`;
-      if(y===ny) return `M${x} ${y}H${nx}`;
-      const edge=x>180?352:8;
-      return `M${x} ${y}H${edge}V${ny}H${nx}`;
+    const segments=places.map(({x,y},i)=>{
+      const next=places[(i+1)%places.length], isLast=i===places.length-1;
+      const fromY=y+closed/2, toY=next.y+closed/2;
+      const right=next.x>x;
+      if(isLast){
+        return {d:`M${x+w} ${fromY}H${compact?352:1126}V${compact?547:317}H${compact?8:14}V${toY}H${next.x}`};
+      }
+      if(y===next.y){
+        const start=right?x+w:x,end=right?next.x:next.x+w;
+        return {d:`M${start} ${fromY}H${end}`,arrow:[(start+end)/2,fromY,right?0:180]};
+      }
+      const edge=x>180?352:8,side=x>180?x+w:x;
+      return {d:`M${side} ${fromY}H${edge}V${toY}H${side}`,arrow:[edge,(fromY+toY)/2,90]};
     });
-    const routes=segments.map((d,i)=>
-      `<path d="${d}" class="circuit-track ${i===5?"circuit-return":""}" data-flow-leg="${i}"/>`).join("");
+    const routes=segments.map(({d,arrow},i)=>
+      `<path d="${d}" class="circuit-track ${i===5?"circuit-return":""}" data-flow-leg="${i}"/>`+
+      (arrow?`<path class="circuit-chevron" transform="translate(${arrow[0]} ${arrow[1]}) rotate(${arrow[2]})" d="M-3-4 2 0l-5 4"/>`:"")).join("");
     const packets=[
       '<path d="M-6 3l3-4 3 3 2-5 4 6"/><circle cx="-3" cy="-3" r=".8"/>',
       '<circle cx="-4" cy="2" r="1"/><circle cx="0" cy="-3" r="1"/><circle cx="5" cy="2" r="1"/>',
@@ -95,25 +100,23 @@
       '<path d="M-2-4 4 0l-6 4Z"/>',
     ].map((shape,i)=>`<g data-flow-packet="${i}" class="flow-packet"><rect x="-9" y="-7" width="18" height="14" rx="4"/>${shape}</g>`).join("");
     const stages=architectureStages.map(([id,title,sub],i)=>{
-      const {x,y}=places[i], [portX,portY]=ports[i];
-      const iconY=compact?46:59, iconScale=compact?.76:1;
+      const {x,y}=places[i], cx=x+w/2,cy=y+(compact?97:135),iconScale=compact?.82:1.12;
       return `<g role="button" tabindex="0" aria-label="${title}" aria-pressed="${i===0}" data-stage="${i}" data-detail-target="${id}">
-        <rect class="circuit-card" x="${x}" y="${y}" width="${w}" height="${h}" rx="12"/>
-        ${text(x+w/2,y+(compact?23:30),title,"strong circuit-title","middle")}
-        ${text(x+w/2,y+(compact?41:51),sub,"label circuit-subtitle","middle")}
-        <g class="circuit-icon" aria-hidden="true" transform="translate(${x+(w-128*iconScale)/2} ${y+iconY}) scale(${iconScale})">${stageIcons[i]}</g>
-        ${compact?"":text(x+w/2,y+181,["OV7670","Mapa de centroides","Rayos Q15","Cuerda²","Cuaternión","ARM → PC"][i],"label circuit-caption","middle")}
-        ${compact?"":line(portX,y+h,portX,portY,"bl")}
-        <circle class="circuit-port" cx="${portX}" cy="${portY}" r="4"/>
+        <rect class="circuit-card" x="${x}" y="${y}" width="${w}" height="${closed}" rx="11" data-expanded-height="${h}"/>
+        ${text(cx,y+(compact?23:30),title,"strong circuit-title","middle")}
+        ${text(cx,y+(compact?41:51),sub,"label circuit-subtitle","middle")}
+        <g class="circuit-form" data-x="${cx}" data-y="${cy}" aria-hidden="true" display="none">
+          <g class="circuit-icon" transform="scale(${iconScale}) translate(-64 -52)">${stageIcons[i]}</g>
+        </g>
       </g>`;
     }).join("");
-    return svg(compact?360:1140,compact?576:388,"Flujo de adquisición, procesamiento y salida hacia la computadora",
-      `<rect x="5" y="5" width="${compact?350:1130}" height="${compact?563:375}" rx="14" fill="url(#arch-grid)" class="circuit-board"/>`+
+    return svg(compact?360:1140,compact?559:333,"Flujo de adquisición, procesamiento y salida hacia la computadora",
+      `<rect x="5" y="5" width="${compact?350:1130}" height="${compact?549:323}" rx="14" fill="url(#arch-grid)" class="circuit-board"/>`+
       text(compact?180:24,compact?27:36,"ARTY Z7-10 · PL A 125 MHz","label tblue",compact?"middle":"start")+
-      (compact?"":text(1112,36,"OV7670 · DVP     /     ARM · UART","label","end"))+
-      stages+routes+
-      `<g class="circuit-pulse" aria-hidden="true" visibility="hidden"><circle r="12" class="packet-glow"/>${packets}</g>`+
-      text(compact?180:570,compact?566:379,"NUEVA CAPTURA","label","middle"),"arch")
+      routes+stages+
+      `<g class="circuit-energy" aria-hidden="true" visibility="hidden"><circle r="20"/><circle r="27"/><path d="M-36 0h10m52 0h10M0-36v10m0 52v10"/><circle class="energy-origin" r="4"/></g>
+      <rect class="circuit-outline" aria-hidden="true" visibility="hidden"/>
+      <g class="circuit-pulse" aria-hidden="true" visibility="hidden"><circle r="12" class="packet-glow"/>${packets}</g>`,"arch")
       .replace('role="img"','role="group"');
   }
 
