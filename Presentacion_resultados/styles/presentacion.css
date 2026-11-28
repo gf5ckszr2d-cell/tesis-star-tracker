@@ -110,11 +110,6 @@ a:hover{text-decoration:underline}
 .kpi-table .num{font-size:41px}
 .kpi-table td:first-child{color:var(--blue);font-weight:670;width:25%}
 .kpi-table td:last-child{width:29%}
-.doe-matrices{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-.matrix{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:7px}
-.matrix button{height:42px;padding:0;color:var(--blue)}
-.matrix button[aria-pressed=true]{color:var(--data)}
-.matrix-title{font:17px var(--mono);color:var(--ref)}
 .raster-note{margin-top:10px!important}
 .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:15px}
 .metrics>div{border-top:2px solid var(--line);padding-top:7px}
@@ -174,7 +169,6 @@ dialog::backdrop{background:#050911bd}
   html:not(.print-pdf) body:not(.presentation-full) .footnote{position:static;margin-top:16px;font-size:11px}
   html:not(.print-pdf) body:not(.presentation-full) .num{font-size:29px}
   html:not(.print-pdf) body:not(.presentation-full) .metrics .num{font-size:24px}
-  html:not(.print-pdf) body:not(.presentation-full) .doe-matrices{grid-template-columns:repeat(2,1fr)}
   html:not(.print-pdf) body:not(.presentation-full) .kpi-table th,html:not(.print-pdf) body:not(.presentation-full) .kpi-table td{font-size:13px;padding:6px 6px 6px 0}
   html:not(.print-pdf) body:not(.presentation-full) .kpi-table .num{font-size:20px}
   html:not(.print-pdf) body:not(.presentation-full) .formula{font-size:18px}

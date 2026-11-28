@@ -1,8 +1,7 @@
 (() => {
   const { f,svg,text,line,dot } = fig;
-  const { example,after,before } = ensayos;
+  const { example,after,reconstruction } = ensayos;
   const $ = id => document.getElementById(id);
-  const range = (a,b) => Array.from({length:b-a+1},(_,i)=>a+i);
   const degrees = value => f(value, Number.isInteger(value) ? 0 : 2) + "°";
   const qText = values => "[" + values.map(v=>f(v,4)).join(" · ") + "]";
   const pressed = (nodes, active) => nodes.forEach(node=>node.setAttribute("aria-pressed",String(node===active)));
@@ -53,11 +52,12 @@
   }
 
   function setupArchitecture() {
-    const titles=["Adquisición","Detección y centroides","Identificación estelar","Determinación de actitud","Salida y diagnóstico"];
+    const titles=["Adquisición","Detección y centroides","Reconstrucción geométrica","Identificación estelar","Determinación de actitud","Salida y diagnóstico"];
     const details=[
       "Configuración SCCB, sincronización del cuadro y luminancia Y8 para la BRAM.",
       "Memoria de imagen → umbral y componentes → lista XY de punto fijo.",
-      "Lista XY → rayos unitarios → cuerdas y asociaciones con el catálogo G5.",
+      "Centroides con 8 bits fraccionales → centrado, escala y normalización por LUT → rayos Q15.",
+      "Rayos observados → cuerdas cuadradas → asociaciones con la ROM de referencia G5.",
       "Correspondencias y dos bases TRIAD → cuaternión y bandera de validez.",
       "El top transmite la evidencia y el resultado. ARM y PC reciben y registran.",
     ];
@@ -97,6 +97,40 @@
     }
     [mask,centroid].forEach(b=>b.addEventListener("click",()=>{b.setAttribute("aria-pressed",String(b.getAttribute("aria-pressed")!=="true"));render();}));
     threshold.addEventListener("input",render);
+    render();
+  }
+
+  function setupGeometry() {
+    const { centerQ8, scale, lut } = reconstruction;
+    const [cx,cy]=centerQ8.map(value=>value/256);
+    const points=example.lista_centroides;
+    const select=$("geometry-centroid");
+    for(const point of points) select.append(new Option("Centroide C"+point.indice,point.indice));
+    select.value="8";
+    function render() {
+      const point=points.find(p=>p.indice===Number(select.value));
+      const [a,b]=[point.x,point.y].map((value,i)=>Math.floor(((Math.round(value*256)-centerQ8[i])*scale[i]+32768)/65536));
+      const address=Math.floor((a*a+b*b)/262144);
+      const k=lut[address];
+      const ray=[a,b].map(value=>Math.floor((value*k+16384)/32768)).concat(k);
+      const x=u=>283+u*1.08,y=v=>35+v*1.08;
+      const [px,py]=[x(point.x),y(point.y)], [mx,my]=[x(cx),y(cy)];
+      $("pinhole-figure").innerHTML=svg(665,352,"Centro óptico, punto principal y rayo hacia un centroide de la captura",
+        `<rect x="283" y="35" width="345.6" height="259.2" fill="url(#pinhole-grid)" stroke="#355372"/>`+
+        line(mx,35,mx,294,"grid")+line(283,my,629,my,"grid")+
+        line(69,230,mx,my,"bl dash")+line(mx,my,px,my,"rf dash")+line(px,my,px,py,"rf dash")+
+        line(69,230,px,py,"da")+
+        points.map(p=>dot(x(p.x),y(p.y),p.indice===point.indice?6:3,p.indice===point.indice?"var(--data)":"#65809D")).join("")+
+        dot(69,230,6,"var(--blue)")+dot(mx,my,4,"var(--ref)")+
+        text(22,261,"Centro óptico","label")+text(141,192,"Rayo observado","label tdata")+
+        text(mx-12,my-10,"(cₓ, cᵧ)","label tref","end")+
+        text(px>560?px-12:px+12,py<65?py+21:py-10,"C"+point.indice+" · (u, v)","label tdata",px>560?"end":"start")+
+        text(455,324,"Plano de imagen · 320 × 240 px","label","middle"),"pinhole");
+      $("geometry-point").textContent=`C${point.indice} · u = ${f(point.x,3)} px · v = ${f(point.y,3)} px`;
+      $("geometry-ray").textContent=`LUT[${address}] · rayo Q15 [${ray.join(" · ")}]`;
+      $("geometry-ray").dataset.ray=ray.join(",");
+    }
+    select.addEventListener("change",render);
     render();
   }
 
@@ -200,20 +234,6 @@
     select(3);
   }
 
-  function setupDoE() {
-    const pitches=[15,0,-15], yaws=[-24,0,24], rolls=[0,90,180,270];
-    $("doe-grid").innerHTML=rolls.map(roll=>`<div><p class="matrix-title">Roll ${roll}°</p><div class="matrix" aria-label="Roll ${roll} grados">${pitches.flatMap(x=>yaws.map(y=>
-      `<button type="button" data-coordinates="${x},${y},${roll}" aria-label="Pitch ${x}, yaw ${y}, roll ${roll} grados">✦</button>`)).join("")}</div></div>`).join("");
-    const cells=[...$("doe-grid").querySelectorAll("button")];
-    function select(cell){
-      pressed(cells,cell);
-      const [x,y,z]=cell.dataset.coordinates.split(",").map(Number);
-      $("doe-readout").textContent=`Pitch ${degrees(x)} · yaw ${degrees(y)} · roll ${degrees(z)} · 5 réplicas previstas`;
-    }
-    cells.forEach(b=>b.addEventListener("click",()=>select(b)));
-    select(cells[4]);
-  }
-
   function setupPattern() {
     const controls=["pitch","yaw","roll"].map($);
     const ctx=$("pattern-preview").getContext("2d");
@@ -257,8 +277,12 @@
 
   function setupVideo() {
     const player=$("player"), still=$("video-still"), mark=$("media-mark");
-    const configured=window.clips;
+    const configured=window.clips.filter(clip=>clip.src);
+    if (!configured.length) return;
     const chapters=$("video-chapters");
+    chapters.hidden=false;
+    $("clip-detail").hidden=false;
+    $("clip-annotation").hidden=false;
     configured.forEach((clip,i)=>{
       const button=document.createElement("button");
       button.type="button";
@@ -275,12 +299,10 @@
       current=configured[i];
       player.pause();
       pressed(buttons,buttons[i]);
-      const ready=Boolean(current.src);
-      player.hidden=!ready; still.hidden=mark.hidden=ready;
-      if (ready) player.src=current.src;
-      else {player.removeAttribute("src");player.load();}
+      player.hidden=false; still.hidden=mark.hidden=true;
+      player.src=current.src;
       $("clip-detail").textContent=current.detail;
-      $("clip-status").textContent=ready ? current.title : "Clip pendiente de incorporar";
+      $("clip-status").textContent=current.title;
       $("clip-annotation").textContent="";
     }
     player.addEventListener("timeupdate",()=>{
@@ -368,13 +390,6 @@
     }
     document.querySelector("[data-tabs=result]").addEventListener("tabchange",event=>render(event.detail));
     render("latency");
-    const x0=11,y0=17;
-    $("pair-outcome").innerHTML=svg(395,125,"79 válidas en ambos, 5 recuperadas y 16 inválidas en ambos",
-      after.map((r,i)=>{
-        const kind=r.valida?(before[i].valida?"var(--data)":"var(--ref)"):"#3D4960";
-        const x=x0+(i%20)*18,y=y0+Math.floor(i/20)*16;
-        return `<rect x="${x}" y="${y}" width="12" height="11" rx="2" fill="${kind}"><title>Pose ${i+1}: ${before[i].valida?"válida":"inválida"} → ${r.valida?"válida":"inválida"}</title></rect>`;
-      }).join("")+text(11,114,"● Válida en ambas","label tdata")+text(185,114,"● Recuperada","label tref"),"matched");
   }
 
   function setupTabs() {
@@ -390,7 +405,7 @@
     });
   }
   window.mountInteractions=()=>{
-    setupArchitecture();setupPixels();setupPairs();setupTriad();setupPackets();
-    setupDoE();setupPattern();setupVideo();setupTabs();setupCharts();
+    setupArchitecture();setupPixels();setupGeometry();setupPairs();setupTriad();setupPackets();
+    setupPattern();setupVideo();setupTabs();setupCharts();
   };
 })();

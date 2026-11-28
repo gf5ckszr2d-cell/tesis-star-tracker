@@ -18,7 +18,6 @@ RTL = REPO / "Tesis_definitiva/Tesis_definitiva/Tesis_definitiva.srcs/sources_1/
 OUTPUT = REPO / "output"
 STAGES = ("centroides", "identificacion", "triad")
 FREQ = 125_000
-BASE = LOGS / "Lote_G5_100_20261126_180315.jsonl"
 CANDIDATE = LOGS / "Lote_G5_100_20261126_183816_142016.jsonl"
 
 
@@ -67,13 +66,11 @@ def utilization():
         result.append([float(x) for x in row.groups()])
     timing = (OUTPUT / "g5_mejora_lote100/timing.rpt").read_text()
     setup, hold = [float(x) for x in re.findall(r"Worst Slack\s+([.\-\d]+)ns", timing)[:2]]
-    routed = (OUTPUT / "g5_mejora_lote100/timing_antes_posruteo.rpt").read_text()
-    prior = float(re.search(r"Worst Slack\s+([.\-\d]+)ns", routed).group(1))
     assert timing == (RUNS / "impl_1/design_1_wrapper_timing_summary_postroute_physopted.rpt").read_text() or (
         re.search(r"^\s+" + str(setup) + r"\s+0\.000\s+0\s+36844\s+" + str(hold),
                   (RUNS / "impl_1/design_1_wrapper_timing_summary_postroute_physopted.rpt").read_text(), re.M)
     )
-    return dict(resources=result, setup=setup, hold=hold, routedSetup=prior)
+    return dict(resources=result, setup=setup, hold=hold)
 
 
 def example(first):
@@ -98,21 +95,32 @@ def example(first):
     return data
 
 
+def reconstruction(optics):
+    rom = (RTL / "catalogo_estelar_g5_pkg.vhd").read_text()
+    names = ("CENTRO_X_Q8", "CENTRO_Y_Q8", "ESCALA_X", "ESCALA_Y")
+    cx, cy, sx, sy = [int(re.search(rf"CONFIG_{name}\s*:\s*integer\s*:=\s*(\d+)", rom)[1])
+                      for name in names]
+    assert [sx, sy] == [round((1 << 23) / optics[key]) for key in ("focalX", "focalY")]
+    normalization = (RTL / "normalizacion_rayos_g5_pkg.vhd").read_text()
+    lut = re.findall(r"(\d+)\s*=>\s*to_unsigned\((\d+),\s*16\)", normalization)
+    assert [int(index) for index, _ in lut] == list(range(512))
+    return dict(centerQ8=[cx, cy], scale=[sx, sy], lut=[int(value) for _, value in lut])
+
+
 def main():
-    raw_base, raw_candidate = jsonl(BASE), jsonl(CANDIDATE)
-    assert raw_base and [r["pose"] for r in raw_base] == [r["pose"] for r in raw_candidate]
-    assert all(b["id"] == c["base"]["id"] for b, c in zip(raw_base, raw_candidate))
-    before, after = public_rows(raw_base), public_rows(raw_candidate)
+    raw_candidate = jsonl(CANDIDATE)
+    after = public_rows(raw_candidate)
     repeat = json.loads((OUTPUT / "xsim_repetibilidad_g5/resumen.json").read_text())
     keys = ("foto", "repeticiones", "ciclos_centroides_id_triad", "total_ms",
             "desviacion_muestral_ciclos", "mismos_ciclos_fpga", "mismo_resultado_fpga")
     for row in repeat:
         real = next(r for r in after if r["foto"] == row["foto"])
         assert real["stages"] == row["ciclos_centroides_id_triad"]
-    data = dict(before=before, after=after, base=summarize(before), pilot=summarize(after),
+    sample = example(raw_candidate[0])
+    data = dict(after=after, pilot=summarize(after),
                 repeat=[{k: r[k] for k in keys} for r in repeat], fpga=utilization(),
-                example=example(raw_candidate[0]),
-                sourceHashes={p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (BASE, CANDIDATE)})
+                example=sample, reconstruction=reconstruction(sample["escena"]["optics"]),
+                sourceHashes={CANDIDATE.name: hashlib.sha256(CANDIDATE.read_bytes()).hexdigest()})
     (SITE / "data/ensayos.js").write_text("window.ensayos = " + json.dumps(data, ensure_ascii=False) + ";\n", encoding="utf-8")
     print(json.dumps(data["pilot"], indent=2))
 

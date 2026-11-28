@@ -1,6 +1,6 @@
 # Presentación de resultados · Star Tracker FPGA
 
-Presentación científica estática de 18 escenas sobre el avance de tesis en Arty Z7-10. Abre [index.html](index.html) en Chrome o Edge. Se puede abrir también desde una copia de la carpeta sin conexión.
+Presentación científica interactiva de 19 escenas sobre el avance de tesis en Arty Z7-10. Abre [index.html](index.html) en Chrome o Edge. Se puede abrir también desde una copia de la carpeta sin conexión.
 
 ## Exposición
 
@@ -12,26 +12,26 @@ Presentación científica estática de 18 escenas sobre el avance de tesis en Ar
 
 ## Fuentes y actualización
 
-El comparativo físico de dos versiones en 100 poses emparejadas es la evidencia experimental ejecutada. El factorial de 180 peticiones queda como propuesta. Los tres LAP siguen la estructura del ejemplo FAT y sus criterios de éxito se mantienen como propuestos. El reporte temporal de Vivado, las 25 repeticiones XSim y las adquisiciones ópticas se identifican por separado.
+La exposición presenta el ensayo físico de 100 poses, los criterios documentados en los tres LAP, el reporte temporal de Vivado y las 25 repeticiones XSim.
 
 | Evidencia | Ubicación de origen |
 |---|---|
-| Diseño de experimentos, KPI, LAP y registros de ambos lotes | [Documentacion/Ensayos_G5](https://github.com/gf5ckszr2d-cell/tesis-star-tracker/tree/b8a361d/Documentacion/Ensayos_G5) |
+| Diseño experimental, KPI, LAP y registros del ensayo | [Documentacion/Ensayos_G5](https://github.com/gf5ckszr2d-cell/tesis-star-tracker/tree/b8a361d/Documentacion/Ensayos_G5) |
 | RTL integrado y paquetes de catálogo | `Tesis_definitiva/Tesis_definitiva/Tesis_definitiva.srcs/sources_1/` |
 | Recursos de la revisión mejorada | `Tesis_definitiva/Tesis_definitiva/Tesis_definitiva.runs/impl_1/design_1_wrapper_utilization_placed.rpt` · utilización del diseño colocado |
-| Margen antes y después de optimización física | `output/g5_mejora_lote100/timing_antes_posruteo.rpt` y `timing.rpt` |
+| Timing posruteo | `output/g5_mejora_lote100/timing.rpt` |
 | Repetición de cinco imágenes en XSim | `output/xsim_repetibilidad_g5/resumen.json` y `repetir.log` |
 | Imagen, asociaciones, cuaternión y geometría del ejemplo | `output/Captura_G5_20261126_183826_322452/foto.png` y `resultado.json` |
 | Generador concentrado y geometría | `Star_Tracker_FPGA/Star_Tracker_Oficial/Generadores/Generador_cielo_G5/` |
 
-Con los archivos originales disponibles, ejecuta desde la raíz del repositorio `python Presentacion_resultados/scripts/actualizar_datos.py` con Python 3.10+ y Pillow. El script comprueba el emparejamiento y los contadores. Calcula el RMSE a partir de los errores angulares registrados y deriva estadísticas de los ciclos STQ3 a 125 MHz. Actualiza el subconjunto público de datos y la imagen de ejemplo. Conserva las huellas SHA-256 de los JSONL. Si cambia el candidato, revisa en el script la selección de archivos y en `slides/contenido.js` las afirmaciones y versiones que los acompañan.
+Con los archivos originales disponibles, ejecuta `python Presentacion_resultados/scripts/actualizar_datos.py` desde la raíz del repositorio con Python 3.10+ y Pillow. El script comprueba los contadores y las escalas del RTL, conserva la huella SHA-256 del registro, calcula las métricas y copia la LUT de 512 entradas usada en la demostración interactiva.
 
-Los cuatro archivos de `vendor/g5/` son copias de los algoritmos del repositorio. La interfaz del generador aplica las mismas proyecciones, corrección del centro, raster y muestreo de la versión del piloto. La distancia nominal de 250 mm y la geometría de 190 mm registrada por el modelo se representan por separado.
+Los cuatro archivos de `vendor/g5/` conservan los algoritmos del repositorio. La vista del generador usa la geometría registrada de 190 mm, con focales de 548,4 px y 555,5 px. La diapositiva de geometría reproduce los cálculos de centrado, escala y normalización Q15 sobre los centroides de la toma 01.
 
 ## Videos
 
 1. Copia cada clip autorizado a `videos/`. Usa un nombre sencillo como `adquisicion.mp4`, con video H.264/AAC para reproducción amplia.
-2. En `videos/clips.js`, escribe la ruta relativa con comillas dobles, por ejemplo `src: "videos/adquisicion.mp4"`. Una cadena vacía mantiene el capítulo pendiente. Conserva las cuatro entradas.
+2. En `videos/clips.js`, escribe la ruta relativa con comillas dobles, por ejemplo `src: "videos/adquisicion.mp4"`. La vista ofrece los capítulos con un archivo declarado. Conserva las cuatro entradas.
 3. En `notes`, añade anotaciones con segundos de inicio, como `[{ at: 8.5, text: "Cuadro Y8 completo recibido" }]`. El reproductor muestra la última marca alcanzada y ofrece los controles nativos.
 4. Prueba el archivo localmente y actualiza `main`. El empaquetador solo incluye los clips declarados en ese manifiesto.
 

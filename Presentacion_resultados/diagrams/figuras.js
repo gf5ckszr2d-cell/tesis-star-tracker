@@ -18,11 +18,11 @@
   const flow = (id, items) => svg(700,125,"Secuencia "+items.map(x=>x[0]).join(", "),boxes(items,id),id);
 
   function architecture() {
-    const labels = [["Adquisición","YUV → Y8"],["Centroides","BRAM → XY"],["Identificación","XY → IDs"],["Actitud","TRIAD → q"],["Salida","STY1 … STQ3"]];
+    const labels = [["Adquisición","YUV → Y8"],["Centroides","BRAM → XY"],["Geometría","XY → rayos"],["Identificación","Rayos → IDs"],["Actitud","TRIAD → q"],["Salida","STY1 … STQ3"]];
     const stages = labels.map(([a,b],i) => {
-      const x=24+i*222;
-      return `<g role="button" tabindex="0" aria-label="${a}" aria-pressed="${i===0}" data-stage="${i}">${node(x,138,201,98,a,b,i===3?"tq":"tblue")}</g>` +
-        (i<4?line(x+202,187,x+219,187,"bl",'marker-end="url(#arch-arrow)"'):"");
+      const x=24+i*184;
+      return `<g role="button" tabindex="0" aria-label="${a}" aria-pressed="${i===0}" data-stage="${i}">${node(x,138,165,98,a,b,i===4?"tq":i===2?"tdata":"tblue")}</g>` +
+        (i<labels.length-1?line(x+166,187,x+182,187,"bl",'marker-end="url(#arch-arrow)"'):"");
     }).join("");
     return svg(1140,344,"Arquitectura de la PL y sus enlaces auxiliares",
       `<rect x="7" y="94" width="1126" height="167" rx="8" fill="url(#arch-grid)" stroke="#60A5FA"/>`+
@@ -53,7 +53,8 @@
       text(8,314,"Esperar VSYNC → leer cuadro → validar dimensiones → publicar","label"),"wave");
   }
 
-  function bench() {
+  function bench({distanceMm, focalX, focalY}) {
+    const angle = (pixels, focal) => f(2*Math.atan(pixels/(2*focal))*180/Math.PI,2);
     const stars=[[-118,222],[-87,236],[-62,248],[-19,244],[11,246],[46,245],[93,235],[128,218]];
     return svg(1140,384,"Vista de planta del monitor curvo, la cámara, la Arty y el computador",
       `<rect x="0" y="10" width="1140" height="353" fill="url(#bench-grid)" rx="8" stroke="#2B415B"/>
@@ -63,8 +64,8 @@
       stars.map(([x,y])=>dot(316+x,y,4,"var(--ref)")).join("")+
       node(253,14,126,64,"OV7670","Xc · Zc")+
       line(260,81,260,251,"bl dash",'marker-end="url(#bench-arrow)" marker-start="url(#bench-arrow)"')+
-      text(162,139,"250 mm","strong tref")+text(151,162,"nominal","label")+
-      text(347,140,"FOV nominal","label tdata")+text(347,161,"25° H · 18,88° V","label")+
+      text(162,139,`${distanceMm} mm`,"strong tref")+text(151,162,"cámara–pantalla","label")+
+      text(347,140,"FOV del modelo","label tdata")+text(347,161,`${angle(320,focalX)}° H · ${angle(240,focalY)}° V`,"label")+
       text(316,291,"Samsung Odyssey G5","strong","middle")+text(316,318,"Curvatura horizontal 1000R · plano Xm / Zm","label","middle")+
       node(574,32,242,90,"Arty Z7-10","PL · captura y actitud","tblue")+
       node(875,32,237,90,"Computadora","patrón · supervisión")+
@@ -72,8 +73,8 @@
       line(817,77,873,77,"bl",'marker-end="url(#bench-arrow)"')+
       `<path d="M995 123V271H484" class="line rf dash" marker-end="url(#bench-arrow)"/>`+
       text(742,259,"vídeo al monitor · giro digital","label tref","middle")+
-      text(575,182,"Configuración registrada en el piloto","strong")+
-      text(575,210,"190 mm en el modelo · fₓ 548,4 px · fᵧ 555,5 px","label tdata")+
+      text(575,182,"Geometría del entorno G5","strong")+
+      text(575,210,`Calibración · fₓ ${f(focalX,1)} px · fᵧ ${f(focalY,1)} px`,"label tdata")+
       text(575,334,"Esquema en planta · geometría fuera de escala","label"),"bench");
   }
 
