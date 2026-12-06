@@ -1,9 +1,10 @@
 import base64
+import csv
 from datetime import datetime
 from functools import lru_cache
-from io import BytesIO
+from io import BytesIO, StringIO
 import json
-from math import asin, atan, atan2, degrees, hypot, isfinite
+from math import asin, atan, atan2, degrees, hypot, isfinite, acos, cos, sin, radians
 from pathlib import Path
 import re
 
@@ -12,7 +13,7 @@ from PIL import Image
 
 CARPETA = Path(__file__).resolve().parent
 CAPTURAS = CARPETA.parents[3] / "output"
-FECHA_CAPTURA = re.compile(r"_(\d{8}_\d{6})$")
+FECHA_CAPTURA = re.compile(r"_(\d{8}_\d{6})(?:_\d{6})?$")
 NOMBRE_POR_TOMA = re.compile(r"foto_\d+|primera|segunda|tercera")
 
 
@@ -55,6 +56,91 @@ def orientacion(resultado):
     }
 
 
+def lectura_pc(resultado, contexto):
+    escena = contexto.get("escena") or {}
+    pose = escena.get("pose")
+    actitud = orientacion(resultado)
+    comparacion = None
+    if pose and actitud:
+        a, b, c = (radians(v) / 2 for v in (-pose["yaw"], pose["pitch"], -pose["roll"]))
+        ca, cb, cc = map(cos, (a, b, c))
+        sa, sb, sc = map(sin, (a, b, c))
+        esperado = (cc * cb * ca - sc * sb * sa, cc * sb * ca - sc * cb * sa,
+                    cc * cb * sa + sc * sb * ca, cc * sb * sa + sc * cb * ca)
+        q = actitud["cuaternion"]
+        producto = sum(u * v * signo for u, v, signo in zip(esperado, q, (1, -1, -1, -1)))
+        comparacion = {
+            "error_ejes": {eje: abs((actitud[eje] - pose[clave] + 180) % 360 - 180)
+                           for eje, clave in (("x", "pitch"), ("y", "yaw"), ("z", "roll"))},
+            "error_angular": degrees(2 * acos(min(1, abs(producto) / hypot(*q)))),
+        }
+    resultado.update(muestreo=contexto.get("activo") is True, escena=escena, actitud=actitud,
+                     comparacion=comparacion, fecha=datetime.now().isoformat())
+    imagen = Image.frombytes("L", (resultado["ancho"], resultado["alto"]),
+                              base64.b64decode(resultado["imagen"], validate=True))
+    memoria = BytesIO()
+    imagen.save(memoria, format="PNG")
+    return {**resultado, "imagen": base64.b64encode(memoria.getvalue()).decode("ascii"),
+            "id": resultado["fecha"]}
+
+
+ID_MUESTRA = re.compile(r"Captura_G5_\d{8}_\d{6}(?:_\d{6})?")
+
+
+def archivar_muestra(id_muestra):
+    if not isinstance(id_muestra, str) or not ID_MUESTRA.fullmatch(id_muestra):
+        raise ValueError("Identificador de captura inválido.")
+    origen = CAPTURAS / id_muestra
+    if origen.is_symlink() or not (origen / "resultado.json").is_file() or not (origen / "foto.png").is_file():
+        raise ValueError("La captura ya no está disponible.")
+    papelera = CAPTURAS / "Muestreo_eliminado"
+    papelera.mkdir(exist_ok=True)
+    destino = papelera / id_muestra
+    if papelera.is_symlink() or papelera.resolve().parent != CAPTURAS.resolve() or destino.exists():
+        raise ValueError("No se pudo archivar la captura.")
+    origen.rename(destino)
+
+
+def muestras_guardadas():
+    muestras = []
+    for _, _, foto, archivo in sorted(nombres_de_captura(), reverse=True):
+        try:
+            resultado = json.loads(archivo.read_text(encoding="utf-8-sig"))
+            if ID_MUESTRA.fullmatch(foto.parent.name) and archivo.name == "resultado.json":
+                muestras.append({**resultado, "id": foto.parent.name,
+                                 "fecha": resultado.get("fecha") or datetime.fromtimestamp(foto.stat().st_mtime).isoformat(),
+                                 "archivo": foto.parent.name + "/" + foto.name})
+        except (OSError, ValueError):
+            continue
+    return muestras
+
+
+def csv_muestras():
+    salida = StringIO()
+    tabla = csv.writer(salida)
+    etapas = ("captura", "centroides", "identificacion", "triad", "total")
+    tabla.writerow(["fecha", "foto", "patron", "actitud_valida", "centroides", "coincidencias",
+                    "ref_x", "ref_y", "ref_z", "est_x", "est_y", "est_z",
+                    "error_x", "error_y", "error_z", "error_angular_grados",
+                    "q_w", "q_x", "q_y", "q_z",
+                    *(f"{etapa}_{unidad}" for etapa in etapas for unidad in ("ms", "ciclos"))])
+    for muestra in muestras_guardadas():
+        escena = muestra.get("escena") or {}
+        pose = escena.get("pose") or {}
+        actitud = muestra.get("actitud") or {}
+        comparacion = muestra.get("comparacion") or {}
+        errores = comparacion.get("error_ejes") or {}
+        latencia = muestra.get("latencia") or {}
+        tabla.writerow([muestra["fecha"], muestra["archivo"], escena.get("patternId"),
+                        muestra.get("valida"), muestra.get("centroides"), muestra.get("coincidencias"),
+                        *(pose.get(eje) for eje in ("pitch", "yaw", "roll")),
+                        *(actitud.get(eje) for eje in "xyz"),
+                        *(errores.get(eje) for eje in "xyz"), comparacion.get("error_angular"),
+                        *(muestra.get("cuaternion") or [None] * 4),
+                        *(latencia.get(etapa, {}).get(unidad) for etapa in etapas for unidad in ("ms", "ciclos"))])
+    return salida.getvalue()
+
+
 def ultima_captura():
     for fecha, orden, foto, archivo in sorted(nombres_de_captura(), reverse=True):
         try:
@@ -77,6 +163,8 @@ def ultima_captura():
             "coincidencias": resultado.get("coincidencias"),
             "desborde": resultado.get("desborde", False),
             "actitud": orientacion(resultado),
+            "latencia": resultado.get("latencia"),
+            "escena": resultado.get("escena"),
         }
     return None
 
@@ -169,16 +257,15 @@ def medir_guias(datos_png):
     return resultado
 
 
-def datos_del_panel(escena, orden):
-    captura = ultima_captura()
+def datos_del_panel(escena, orden, lectura=None):
+    captura = lectura or ultima_captura()
     referencia = None
     if captura:
         try:
-            escena = escena or {}
+            escena = captura.get("escena") or (escena if lectura is None else None) or {}
             pose = escena.get("pose")
-            if pose and captura["guardada_ms"] >= escena["referencia_desde_ms"]:
-                patron = escena.get("patternId", "")
-                referencia = {"pose": pose, "rom_pendiente": patron.startswith("g5-concentrado-")}
+            if pose and (captura.get("escena") or captura.get("guardada_ms", 0) >= escena["referencia_desde_ms"]):
+                referencia = {"pose": pose}
             if pose and (abs(pose["yaw"]) > 0.05 or abs(pose["pitch"]) > 0.05 or
                          min(abs(pose["roll"]), abs(pose["roll"] - 360)) > 0.05):
                 captura["encuadre"] = {"motivo": "Pon el patrón a 0° para calibrar."}

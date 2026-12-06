@@ -9,6 +9,59 @@
   const formatoQ = new Intl.NumberFormat("es-PE", { minimumFractionDigits: 5, maximumFractionDigits: 5 });
   const fechas = new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeStyle: "short" });
   let captura, referencia, escena, orden = 0, publicacion;
+  const filas = el("historial-filas"), estadoHistorial = el("historial-estado");
+  let historialCargado = false;
+
+  async function cargarHistorial() {
+    try {
+      const respuesta = await fetch("/api/muestras", { cache: "no-store" });
+      if (!respuesta.ok) throw new Error();
+      const muestras = await respuesta.json();
+      const tabla = document.createDocumentFragment();
+      for (const muestra of muestras) {
+        const fila = document.createElement("tr");
+        const etapas = ["captura", "centroides", "identificacion", "triad", "total"];
+        const valores = [
+          fechas.format(new Date(muestra.fecha)) + (muestra.foto == null ? "" : " · #" + muestra.foto),
+          muestra.centroides ?? "—", muestra.coincidencias ?? "—",
+          muestra.valida === true ? "Válida" : muestra.valida === false ? "Inválida" : "—",
+          ...etapas.map(id => muestra.latencia?.[id]?.ms?.toFixed(3) ?? "—"),
+        ];
+        for (const valor of valores) {
+          const celda = document.createElement("td");
+          celda.textContent = valor;
+          fila.append(celda);
+        }
+        const celda = document.createElement("td");
+        const eliminar = document.createElement("button");
+        eliminar.type = "button";
+        eliminar.textContent = "Eliminar";
+        eliminar.setAttribute("aria-label", "Eliminar captura " + valores[0]);
+        eliminar.addEventListener("click", async () => {
+          eliminar.disabled = true;
+          try {
+            const res = await fetch("/api/muestras/eliminar", {
+              method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ id: muestra.id }),
+            });
+            if (!res.ok) throw new Error();
+            await cargarHistorial();
+          } catch {
+            eliminar.disabled = false;
+            estadoHistorial.textContent = "No se pudo eliminar la captura.";
+          }
+        });
+        celda.append(eliminar);
+        fila.append(celda);
+        tabla.append(fila);
+      }
+      filas.replaceChildren(tabla);
+      historialCargado = true;
+      estadoHistorial.textContent = muestras.length ? "" : "Todavía no hay capturas.";
+    } catch {
+      estadoHistorial.textContent = "No se pudo leer el historial.";
+    }
+  }
   const grados = valor => formato.format(Math.abs(valor) < 0.005 ? 0 : valor) + "°";
   const diferencia = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
   function errorGlobal(pose, quaternion) {
@@ -50,7 +103,7 @@
 
   function calibracion() {
     const estado = el("calibracion-estado");
-    const pose = referencia?.rom_pendiente ? undefined : referencia?.pose;
+    const pose = referencia?.pose;
     const datos = captura?.encuadre;
     const actitud = captura?.actitud;
     const ejes = { yaw: "y", pitch: "x", roll: "z" };
@@ -80,8 +133,10 @@
       }
       if (Math.abs(datos.y) > 2) {
         const lado = datos.y < 0 ? "hacia arriba" : "hacia abajo";
-        indicaciones.push(`La cruz está ${formato.format(Math.abs(datos.y))} px ${lado}. Apunta la cámara ${lado}` +
-          (correccion ? ` unos ${grados(Math.abs(correccion.y))}.` : "."));
+        const ajuste = datos.y < 0 ? "abajo" : "arriba";
+        const mm = captura?.escena?.optics?.distanceMm / captura?.escena?.optics?.focalY * Math.abs(datos.y);
+        indicaciones.push(`La cruz está ${formato.format(Math.abs(datos.y))} px ${lado}. Desplaza el patrón hacia ${ajuste}` +
+          (Number.isFinite(mm) ? ` aproximadamente ${formato.format(mm)} mm en el monitor.` : "."));
       }
       if (Math.abs(datos.inclinacion_grados) > 1.5) {
         const sentido = datos.inclinacion_grados > 0 ? "horario" : "antihorario";
@@ -107,6 +162,20 @@
     ].filter(Boolean).join(" · ");
     el("lab-result-message").textContent = nueva.actitud ? "Actitud válida"
       : nueva.desborde ? "Actitud inválida · Desborde de centroides" : "Actitud inválida";
+    const latencia = el("lab-latencia");
+    latencia.replaceChildren();
+    const etapas = { captura: "Captura", centroides: "Centroides",
+      identificacion: "Identificación", triad: "TRIAD", total: "Total hasta actitud" };
+    for (const [id, nombre] of Object.entries(etapas)) {
+      const valor = nueva.latencia?.[id];
+      if (!valor) continue;
+      const dt = document.createElement("dt"), dd = document.createElement("dd");
+      dt.textContent = nombre;
+      dd.textContent = valor.ms.toFixed(6) + " ms";
+      dd.title = valor.ciclos + " ciclos";
+      latencia.append(dt, dd);
+    }
+    if (!nueva.latencia) latencia.textContent = "Esta captura llegó sin tiempos. Carga la versión con tiempos con C y toma otra foto.";
     componentes.forEach((node, i) => {
       node.textContent = nueva.actitud ? formatoQ.format(nueva.actitud.cuaternion[i]) : "—";
     });
@@ -118,6 +187,7 @@
       const respuesta = await fetch("/api/capturas-guardadas", { cache: "no-store" });
       if (!respuesta.ok) throw new Error("No se pudo leer la captura");
       const datos = await respuesta.json();
+      if (!historialCargado || datos.captura?.id !== captura?.id) void cargarHistorial();
       const cambio = datos.orden_escena;
       if (escena && cambio && cambio.id !== orden) {
         orden = cambio.id;

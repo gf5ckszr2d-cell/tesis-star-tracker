@@ -22,6 +22,7 @@ entity captura is
         direccion_lectura   : in unsigned(16 downto 0);
         dato_lectura        : out std_logic_vector(7 downto 0);
         cambio_imagen_lista_clk : out std_logic;
+        adquiriendo : out std_logic := '0';
         cambio_fin_lectura  : in std_logic;
 
         reloj_listo : out std_logic;
@@ -163,6 +164,7 @@ begin
         );
 
     cambio_imagen_lista_clk <= cambio_imagen_lista;
+    adquiriendo <= captura_ocupada;
     captura_ocupada <= '1' when estado_imagen = LEER_CUADRO else '0';
     imagen_lista <= '1' when estado_imagen = PUBLICADA else '0';
     orden_captura_pclk <= cambio_captura xor cambio_captura_anterior;

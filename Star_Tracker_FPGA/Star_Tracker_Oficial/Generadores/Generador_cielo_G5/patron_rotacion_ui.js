@@ -10,11 +10,11 @@
   const previewContext = preview.getContext("2d"), image = previewContext.createImageData(preview.width, preview.height);
   const monitorImage = monitorContext.createImageData(S.WIDTH, S.HEIGHT);
   const controls = ["yaw", "pitch", "roll"].map(byId);
-  const version = 13;
+  const version = 21;
   const centerCalibration = hash !== "#sin-calibracion";
   byId("generator-version").textContent = `Versión ${version} · ${concentrated ? "Patrón concentrado" : "Patrón del ROM actual"}`;
   byId("pattern-mode").textContent = concentrated
-    ? `Recorrido hasta el borde del patrón · ROM pendiente` : "";
+    ? `Recorrido hasta el borde del patrón` : "";
   byId("pattern-switch").textContent = concentrated ? "Usar patrón del ROM actual" : "Usar patrón concentrado";
   byId("pattern-switch").href = concentrated ? "patron_sintetico.html#patron-rom" : "patron_sintetico.html#concentrado";
   window.addEventListener("hashchange", () => window.location.reload());
@@ -74,10 +74,64 @@
     if (closed) guideContext.closePath();
   }
 
+  const crossButton = byId("rotation-cross");
+  const crossSizeMm = 62.5, crossBackgroundMm = 92, crossMarginMm = 15;
+  const startCrossRoll = byId("start-cross-roll");
+  const crossRollStep = 30, crossRollSpeed = 60, crossRollPauseMs = 2000;
+  let crossRoll;
+
+  function stopCrossDemo() {
+    crossRoll = undefined;
+    startCrossRoll.disabled = false;
+  }
+
+  function drawRotationCross(pose) {
+    const g = guideContext;
+    const sx = S.WIDTH / G.configuration.widthMm, sy = S.HEIGHT / G.configuration.heightMm;
+    const half = crossSizeMm / 2;
+    const backgroundHalf = crossBackgroundMm / 2;
+    const center = { x: S.WIDTH - (backgroundHalf + crossMarginMm) * sx,
+      y: S.HEIGHT - (backgroundHalf + crossMarginMm) * sy };
+    const depth = optics?.distanceMm ?? G.configuration.distanceMm;
+    const rect = canvas.getBoundingClientRect();
+    const scale = Math.min(rect.width / S.WIDTH, rect.height / S.HEIGHT);
+    startCrossRoll.style.left = rect.left + (rect.width - S.WIDTH * scale) / 2 + center.x * scale + "px";
+    startCrossRoll.style.top = rect.top + (rect.height - S.HEIGHT * scale) / 2 +
+      (center.y - backgroundHalf * sy) * scale - 6 + "px";
+    const rotate = window.G5PatternRotation.rotation(pose);
+    const project = (x, y) => {
+      const [rx, ry, rz] = rotate([x, -y, depth]);
+      return { x: depth * rx / rz, y: -depth * ry / rz };
+    };
+    const origin = project(0, 0);
+    const point = ([x, y]) => {
+      const p = project(x, y);
+      return { x: center.x + (p.x - origin.x) * sx, y: center.y + (p.y - origin.y) * sy };
+    };
+    g.save();
+    g.fillStyle = "#fff";
+    g.fillRect(center.x - backgroundHalf * sx, center.y - backgroundHalf * sy,
+      crossBackgroundMm * sx, crossBackgroundMm * sy);
+    g.lineWidth = 5;
+    g.lineCap = "round";
+    g.strokeStyle = "#bf1622";
+    g.beginPath();
+    trace([[-half, 0], [half, 0]].map(point));
+    trace([[0, -half], [0, half]].map(point));
+    g.stroke();
+    const tip = point([half, 0]);
+    g.fillStyle = "#bf1622";
+    g.beginPath();
+    g.arc(tip.x, tip.y, 7, 0, 2 * Math.PI);
+    g.fill();
+    g.restore();
+  }
+
   function drawGuides(scene, pose) {
     const g = guideContext, { margin, lines } = model.guides(pose);
     const presenting = document.body.classList.contains("presenting"), axes = byId("axis-guides").checked;
     g.clearRect(0, 0, S.WIDTH, S.HEIGHT);
+    if (presenting && crossButton.getAttribute("aria-pressed") === "true") drawRotationCross(pose);
     g.lineWidth = 4;
     if (!presenting || axes) {
       g.beginPath();
@@ -123,11 +177,25 @@
   let animation = 0, current, rollMotion, pendingQuarterTurns = 0;
 
   function stopRoll() {
+    stopCrossDemo();
     pendingQuarterTurns = 0;
     rollMotion = undefined;
   }
 
   function advanceRoll(timestamp) {
+    if (crossRoll) {
+      crossRoll.start ??= timestamp;
+      const travelMs = 1000 * crossRollStep / crossRollSpeed;
+      const segmentMs = travelMs + crossRollPauseMs;
+      const elapsed = timestamp - crossRoll.start;
+      const segment = Math.floor(elapsed / segmentMs);
+      const fraction = Math.min((elapsed % segmentMs) / travelMs, 1);
+      const angle = Math.min(180, crossRollStep * (segment + fraction));
+      roll.value = angle;
+      if (angle === 180) stopCrossDemo();
+      else scheduleRender();
+      return;
+    }
     if (!rollMotion && pendingQuarterTurns) {
       pendingQuarterTurns--;
       rollMotion = { start: timestamp, from: Number(roll.value) };
@@ -177,6 +245,22 @@
   function scheduleRender() {
     if (!animation) animation = requestAnimationFrame(render);
   }
+  crossButton.addEventListener("click", () => {
+    const enabled = crossButton.getAttribute("aria-pressed") !== "true";
+    crossButton.setAttribute("aria-pressed", String(enabled));
+    crossButton.textContent = enabled ? "Ocultar cruz" : "Mostrar cruz";
+    document.body.classList.toggle("rotation-cross-visible", enabled);
+    if (!enabled) stopCrossDemo();
+    scheduleRender();
+  });
+  window.addEventListener("resize", scheduleRender);
+  startCrossRoll.addEventListener("click", () => {
+    if (crossRoll) return;
+    if (document.body.classList.contains("controls-hidden")) byId("toggle-controls").click();
+    setAngle(roll, 0);
+    crossRoll = { start: undefined };
+    startCrossRoll.disabled = true;
+  });
   function setAngle(input, angle) {
     if (input === roll) stopRoll();
     input.value = Math.min(Number(input.max), Math.max(Number(input.min), angle));
@@ -226,6 +310,7 @@
   const axisGuides = byId("axis-guides"), setupGuides = byId("setup-axis-guides");
   axisGuides.addEventListener("change", () => {
     setupGuides.checked = axisGuides.checked;
+    if (!axisGuides.checked && crossButton.getAttribute("aria-pressed") === "true") crossButton.click();
     scheduleRender();
   });
   setupGuides.addEventListener("change", () => {
@@ -275,11 +360,13 @@
     catch { /* The presentation layout also works without the browser fullscreen API. */ }
   }
   function leave() {
+    stopCrossDemo();
     document.body.classList.remove("presenting");
     scheduleRender();
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   }
   document.addEventListener("fullscreenchange", () => {
+    if (!document.fullscreenElement) stopCrossDemo();
     if (!document.fullscreenElement) document.body.classList.remove("presenting");
     scheduleRender();
   });

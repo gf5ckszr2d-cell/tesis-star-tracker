@@ -20,6 +20,11 @@ p { margin: 0 0 12px; }
 .preview-options { display: flex; flex-wrap: wrap; gap: 8px 12px; font-size: 12px; color: #bec5cf; }
 .preview-options label { display: flex; align-items: center; gap: 4px; }
 .preview-options input { accent-color: #94cebd; }
+.workspace-column { min-width: 0; display: grid; gap: 16px; }
+.historial-scroll { overflow: auto; max-height: 380px; }
+.historial-scroll th, .historial-scroll td { white-space: nowrap; padding: 6px; }
+.historial-scroll thead { position: sticky; top: 0; background: #141b22; }
+.historial-scroll button { padding: 4px 8px; }
 .dashboard-sidebar { min-width: 0; display: grid; gap: 12px; }
 .dashboard-tools { display: grid; gap: 8px; }
 #show-info { display: flex; justify-content: space-between; gap: 8px; text-align: left; }
@@ -102,6 +107,10 @@ body:not(.presenting) .presentation-only { display: none; }
 .info-geometry dd { margin: 0; font-size: 13px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .presentation-actions { display: none; }
+#start-cross-roll { display: none; }
+body.presenting.rotation-cross-visible #start-cross-roll {
+  display: block; position: fixed; z-index: 103; transform: translate(-50%, -100%);
+}
 body.presenting { overflow: hidden; }
 body.presenting .rotation-app { background: #000; }
 body.presenting .lab-header { position: static; }
@@ -114,6 +123,7 @@ body.presenting .right-dock { position: fixed; z-index: 101; inset: 65px clamp(8
 body.presenting #rotation-panel, body.presenting .lab-results { overflow: auto; pointer-events: auto; }
 body.presenting #rotation-panel { order: -1; flex: 0 1 auto; min-height: 0; background: #101317eb; padding: 8px; border: 1px solid #363e46; border-radius: 6px; }
 body.presenting .lab-results { display: block; flex: 0 0 auto; margin-top: auto; max-height: 58dvh; padding: 8px; }
+body.presenting.rotation-cross-visible .lab-results { visibility: hidden; }
 body.presenting .lab-frame { width: min(100%, 36dvh); margin-inline: auto; }
 body.presenting #rotation-panel section { margin-bottom: 10px; }
 body.presenting .field { margin: 7px 0; }

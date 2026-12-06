@@ -80,6 +80,12 @@ architecture rtl of identificar_estrellas is
     return b - a;
   end function;
 
+  function interior(s : estrella_t) return boolean is
+  begin
+    return s.x >= 12 * 256 and s.x < 308 * 256 and
+           s.y >= 12 * 256 and s.y < 228 * 256;
+  end function;
+  signal ancla_interior : boolean := false;
   signal estado : estados := REPOSO;
   signal lista_disponible_anterior : std_logic := '0';
   signal indice_lectura_registro : unsigned(7 downto 0) := (others => '0');
@@ -174,6 +180,7 @@ architecture rtl of identificar_estrellas is
     variable candidato_usado : boolean;
     variable cuerda_leida : unsigned(23 downto 0);
     variable a, b : integer;
+    variable par_interior : boolean;
     begin
     if rising_edge(clk) then
       fin_registro <= '0';
@@ -203,6 +210,7 @@ architecture rtl of identificar_estrellas is
               menor_error <= integer'high;
               mejores_ids <= (others => SIN_ID);
               cuerda_ancla <= (others => '0');
+              ancla_interior <= false;
               intervalo_ancla <= 0;
               indice_ancla_a <= 0;
               indice_ancla_b <= 1;
@@ -370,7 +378,10 @@ architecture rtl of identificar_estrellas is
               estado <= LEER_LIMITE_INTERVALO;
             end if;
           when GUARDAR_PAR_OBSERVADO =>
-            if cuerda_par > cuerda_ancla then
+            par_interior := interior(estrellas(indice_par_a)) and interior(estrellas(indice_par_b));
+            if (par_interior and not ancla_interior) or
+               (par_interior = ancla_interior and cuerda_par > cuerda_ancla) then
+              ancla_interior <= par_interior;
               cuerda_ancla <= cuerda_par;
               intervalo_ancla <= intervalo_inferior;
               indice_ancla_a <= indice_par_a;

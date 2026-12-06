@@ -1,6 +1,9 @@
 set base [file dirname [file dirname [file normalize [info script]]]]
 set revision [file join $base disparo_pc]
 set bit [file join $revision hardware tesis_definitiva.bit]
+if {$argc == 1} {
+    set bit [file normalize [lindex $argv 0]]
+}
 set elf [file join $revision entrega receptor_tesis_banco.elf]
 set inicio [file join $revision entrega ps7_init.tcl]
 foreach archivo [list $bit $elf $inicio] {

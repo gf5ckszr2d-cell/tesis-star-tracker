@@ -13,10 +13,13 @@
       <div class="lab-version"><span id="generator-version">Cargando versión…</span><span id="pattern-mode"></span></div>
     </header>
     <div class="presentation-actions">
+      <button id="rotation-cross" type="button" aria-pressed="false">Mostrar cruz</button>
       <button id="toggle-controls" type="button" aria-controls="rotation-panel" aria-expanded="true">Ocultar controles</button>
       <button id="exit-present" type="button">Salir</button>
     </div>
+    <button id="start-cross-roll" type="button">Iniciar giro</button>
     <div class="layout">
+      <div class="workspace-column">
       <section class="workspace" aria-label="Monitor y campo de visión">
         <div class="workspace-toolbar">
           <div><h2>Patrón estelar</h2><p id="panel-count" class="muted"></p></div>
@@ -35,6 +38,22 @@
           <p id="status" role="status" class="visually-hidden"></p>
         </div>
       </section>
+      <section class="workspace setup-only" aria-labelledby="historial-titulo">
+        <div class="workspace-toolbar">
+          <h2 id="historial-titulo">Historial de capturas</h2>
+          <a href="/api/muestras.csv" download="capturas_g5.csv">Descargar CSV</a>
+        </div>
+        <div class="historial-scroll">
+          <table class="lab-angles" aria-label="Detecciones, resultados y latencias por captura">
+            <thead><tr><th scope="col">Captura</th><th scope="col">Detectadas</th><th scope="col">Coincidencias</th><th scope="col">Actitud</th>
+              <th scope="col">Captura (ms)</th><th scope="col">Centroides (ms)</th><th scope="col">Identificación (ms)</th>
+              <th scope="col">TRIAD (ms)</th><th scope="col">Total (ms)</th><th scope="col">Acciones</th></tr></thead>
+            <tbody id="historial-filas"></tbody>
+          </table>
+        </div>
+        <p id="historial-estado" class="muted" role="status"></p>
+      </section>
+      </div>
       <div class="dashboard-sidebar">
         <section class="sample" aria-labelledby="preview-title">
           <h2 id="preview-title">Imagen prevista <span>QVGA</span></h2>
@@ -44,7 +63,7 @@
         <div class="right-dock">
           <section class="lab-results" aria-labelledby="lab-results-title">
             <div class="lab-results-head">
-              <h2 id="lab-results-title">Resultado FPGA <span class="lab-tag">STQ2</span></h2>
+              <h2 id="lab-results-title">Resultado FPGA <span class="lab-tag">UART</span></h2>
             </div>
             <div id="lab-estimate-output" hidden>
               <div class="lab-frame">
@@ -66,6 +85,7 @@
                   <tr data-angle="roll"><th scope="row">Z</th><td></td><td></td><td></td></tr>
                 </tbody>
               </table>
+              <dl id="lab-latencia" class="lab-quaternion" aria-label="Latencia por etapa"></dl>
               <p class="lab-error" title="El porcentaje usa 180° como error de orientación máximo.">Error global <strong id="lab-error-total"></strong></p>
             </div>
             <p id="lab-empty" class="muted">Buscando la última captura guardada…</p>

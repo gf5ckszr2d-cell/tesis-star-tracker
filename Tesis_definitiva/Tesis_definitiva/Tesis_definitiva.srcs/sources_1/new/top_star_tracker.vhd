@@ -64,7 +64,43 @@ architecture rtl of top_star_tracker is
     signal fin_actitud, actitud_valida : std_logic;
     signal inicio_actitud_uart, fin_actitud_uart, inicio_uart_actitud : std_logic;
     signal dato_uart_actitud : std_logic_vector(7 downto 0);
+    signal adquiriendo, iniciar_deteccion : std_logic;
+    signal ciclos : unsigned(31 downto 0) := (others => '0');
+    signal marca_captura, marca_deteccion, marca_id, marca_triad : unsigned(31 downto 0);
+    signal duracion_captura, duracion_deteccion, duracion_id, duracion_triad : unsigned(31 downto 0);
+    signal adquisicion_previa : std_logic := '0';
 begin
+    process(clk)
+    begin
+        if rising_edge(clk) then
+            if reset = '1' then
+                ciclos <= (others => '0');
+                adquisicion_previa <= '0';
+            else
+                ciclos <= ciclos + 1;
+                adquisicion_previa <= adquiriendo;
+                if adquiriendo = '1' and adquisicion_previa = '0' then
+                    marca_captura <= ciclos;
+                end if;
+                if iniciar_deteccion = '1' then
+                    duracion_captura <= ciclos - marca_captura;
+                    marca_deteccion <= ciclos;
+                end if;
+                if comenzar_foto = '1' then
+                    duracion_deteccion <= ciclos - marca_deteccion;
+                    marca_id <= ciclos;
+                end if;
+                if estado = IDENTIFICAR and fin_id = '1' then
+                    duracion_id <= ciclos - marca_id;
+                    marca_triad <= ciclos;
+                end if;
+                if estado = RESOLVER_ACTITUD and fin_actitud = '1' then
+                    duracion_triad <= ciclos - marca_triad;
+                end if;
+            end if;
+        end if;
+    end process;
+
     comenzar_foto <= '1' when estado = ESPERAR_RESULTADO and resultado_listo = '1' else '0';
     lista_id <= '1' when estado = IDENTIFICAR else '0';
     indice_det <= to_integer(indice_id(5 downto 0)) when estado = IDENTIFICAR else indice_uart;
@@ -165,9 +201,11 @@ begin
         );
 
     actitud_uart : entity work.enviar_actitud_uart
+        generic map (INCLUIR_LATENCIA => true)
         port map (
             clk => clk, reset => reset, iniciar => inicio_actitud_uart,
             valido => actitud_valida, cantidad => total_coincidencias, foto => foto, q => q,
+            latencia => std_logic_vector(duracion_triad & duracion_id & duracion_deteccion & duracion_captura),
             uart_busy => uart_busy, uart_done => uart_done, uart_start => inicio_uart_actitud,
             uart_dato => dato_uart_actitud, fin => fin_actitud_uart
         );
@@ -183,7 +221,8 @@ begin
             indice_estrella => indice_det, x_estrella => x, y_estrella => y,
             area_estrella => area, intensidad_estrella => intensidad,
             estrella_valida => estrella_valida, resultado_listo => resultado_listo,
-            overflow => overflow, cantidad => cantidad, liberar_imagen => liberar_imagen
+            overflow => overflow, cantidad => cantidad, liberar_imagen => liberar_imagen,
+            adquiriendo => adquiriendo, iniciar_deteccion => iniciar_deteccion
         );
 
     foto_uart : entity work.enviar_imagen_uart

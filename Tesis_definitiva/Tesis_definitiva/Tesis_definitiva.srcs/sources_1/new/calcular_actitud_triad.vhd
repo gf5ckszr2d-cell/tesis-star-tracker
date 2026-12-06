@@ -285,7 +285,7 @@ architecture rtl of calcular_actitud_triad is
             estado<=VALIDAR_RESIDUO;
           when VALIDAR_RESIDUO=>
 
-            if suma_cuadrados_error>65536 then
+            if suma_cuadrados_error>95000 then
               valido_registro<='0';
             end if;
             if indice_residuo+1<total_rayos then

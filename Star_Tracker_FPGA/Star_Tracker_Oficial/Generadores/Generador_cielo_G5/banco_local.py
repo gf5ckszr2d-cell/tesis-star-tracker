@@ -85,7 +85,7 @@ def receive(uart, progress=lambda _: None, stream=None, por_usb=False):
     def packet(tag, header_size, size):
         progress(tag)
         start = stream.read(header_size, tag)
-        if start[:4] != tag.encode():
+        if start[:4] != tag.encode() and (tag != 'STQ2' or start[:4] != b'STQ3'):
             raise ValueError(f'Se esperaba {tag}, se recibió {bytes(start[:4])!r}.')
         full = start + stream.read(size(start) - header_size, tag)
         if sum(full[:-1]) & 255 != full[-1]:
@@ -99,7 +99,14 @@ def receive(uart, progress=lambda _: None, stream=None, por_usb=False):
 
     centroids = packet('STC1', 8, centroid_size)
     matches = packet('STM1', 4, lambda _: 26)
-    attitude = packet('STQ2', 4, lambda _: 27)
+    attitude = packet('STQ2', 4, lambda inicio: 43 if inicio[:4] == b'STQ3' else 27)
+    latencia = None
+    if attitude[:4] == b'STQ3':
+        etapas = dict(zip(('captura', 'centroides', 'identificacion', 'triad'),
+                          struct.unpack_from('<4I', attitude, 26)))
+        etapas['total'] = sum(etapas.values())
+        latencia = {nombre: dict(ciclos=ciclos, ms=ciclos / 125000)
+                    for nombre, ciclos in etapas.items()}
     photo = struct.unpack_from('<I', attitude, 6)[0]
     if photo != struct.unpack_from('<I', matches, 5)[0]:
         raise ValueError('STM1 y STQ2 pertenecen a fotos distintas.')
@@ -116,7 +123,7 @@ def receive(uart, progress=lambda _: None, stream=None, por_usb=False):
              for i in range(matches[4])]
     return dict(foto=photo, ancho=320, alto=240, imagen=base64.b64encode(image[:-1]).decode(),
                 centroides=centroids[4], desborde=bool(centroids[5]), coincidencias=matches[4],
-                lista_centroides=puntos, asociaciones=pares, valida=bool(attitude[4]), cuaternion=q)
+                lista_centroides=puntos, asociaciones=pares, valida=bool(attitude[4]), cuaternion=q, latencia=latencia)
 
 
 def consultar_arm(uart):
@@ -162,6 +169,7 @@ class Bench:
         self.imagen_anterior = None
         self.scene = None
         self.command = None
+        self.lectura_pc = None
 
     def status(self):
         detected = ports()
@@ -306,11 +314,25 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(dict(error='Dirección local incorrecta.'), 403)
         if self.path == '/api/estado':
             return self.reply(self.bench.status())
+        if self.path == '/api/muestreo':
+            escena = self.bench.scene or {}
+            return self.reply(dict(activo=True, escena={
+                key: escena[key] for key in ('pose', 'optics', 'patternId', 'guias', 'orden',
+                                             'version', 'desplazamiento_mm') if key in escena
+            }))
+        if self.path == '/api/muestras':
+            from calibracion_capturas import muestras_guardadas
+            campos = ('id', 'foto', 'fecha', 'valida', 'centroides', 'coincidencias', 'latencia')
+            return self.reply([{campo: muestra.get(campo) for campo in campos}
+                               for muestra in muestras_guardadas()])
+        if self.path == '/api/muestras.csv':
+            from calibracion_capturas import csv_muestras
+            return self.send(csv_muestras().encode('utf-8-sig'), 'text/csv; charset=utf-8')
         if self.path == '/api/capturas-guardadas':
             if str(HERE) not in sys.path:
                 sys.path.insert(0, str(HERE))
             from calibracion_capturas import datos_del_panel
-            return self.reply(datos_del_panel(self.bench.scene, self.bench.command))
+            return self.reply(datos_del_panel(self.bench.scene, self.bench.command, self.bench.lectura_pc))
         if self.path == '/api/resultado' and self.bench.result:
             return self.reply(self.bench.result)
         if self.path == '/api/escena' and self.bench.scene:
@@ -333,11 +355,28 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(dict(error='Se requiere JSON.'), 415)
         try:
             length = int(self.headers.get('Content-Length', '0'))
-            if not 0 < length <= (600000 if self.path == '/api/escena' else 1024):
+            if not 0 < length <= (600000 if self.path in ('/api/escena', '/api/lectura-pc') else 1024):
                 raise ValueError('Tamaño de petición inválido.')
             body = json.loads(self.rfile.read(length))
             if not isinstance(body, dict):
                 raise ValueError('Se esperaba un objeto JSON.')
+            if self.path == '/api/muestras/eliminar':
+                from calibracion_capturas import archivar_muestra
+                with self.bench.mutex:
+                    archivar_muestra(body.get('id'))
+                    if (self.bench.lectura_pc or {}).get('id_muestra') == body.get('id'):
+                        self.bench.lectura_pc = None
+                return self.reply(dict(ok=True))
+            if self.path == '/api/lectura-pc':
+                from calibracion_capturas import lectura_pc
+                from operar_banco import guardar_foto
+                resultado = body['resultado']
+                lectura = lectura_pc(resultado, {**body['contexto'], 'activo': True})
+                with self.bench.mutex:
+                    ruta = guardar_foto(resultado)
+                    lectura['id_muestra'] = ruta.name
+                    self.bench.lectura_pc = lectura
+                return self.reply(dict(ruta=str(ruta)))
             if self.path == '/api/escena':
                 for key in ('vista_png', 'patron_png'):
                     if not isinstance(body.get(key), str) or not base64.b64decode(body[key], validate=True).startswith(b'\x89PNG\r\n\x1a\n'):

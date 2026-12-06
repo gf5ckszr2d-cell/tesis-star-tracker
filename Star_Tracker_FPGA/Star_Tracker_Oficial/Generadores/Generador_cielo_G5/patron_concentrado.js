@@ -4,7 +4,7 @@
   const G = node ? require("./central_pattern.js") : root.CentralPattern;
   const anterior = node ? require("./patron_rotacion.js") : root.G5PatternRotation;
   const optics = Object.freeze({ distanceMm: 190, focalX: 548.4, focalY: 555.5 });
-  const shiftMm = Object.freeze({ x: -6.6, y: 8.5 });
+  const shiftMm = Object.freeze({ x: -6.6, y: 8.6 });
   const rad = Math.PI / 180;
   const criteria = Object.freeze({ marginPx: 10, minVisible: 6, maxVisible: 10, minSeparationPx: 22 });
   const layout = Object.freeze({
