@@ -1,0 +1,32 @@
+{
+  "completa": true,
+  "previstas": 100,
+  "solicitudes": 100,
+  "validas": 99,
+  "invalidas": 1,
+  "sin_foto": 0,
+  "sin_medicion_latencia": 0,
+  "media_procesamiento_ms": 4.179284399999999,
+  "indicadores": {
+    "rmse_deg": {
+      "valor": 0.8395235554202591,
+      "evaluables": 99,
+      "criterio": 1.0,
+      "dictamen": "cumple"
+    },
+    "validez_pct": {
+      "valor": 99.0,
+      "evaluables": 100,
+      "criterio": 90.0,
+      "dictamen": "cumple"
+    },
+    "max_procesamiento_ms": {
+      "valor": 4.5594,
+      "evaluables": 100,
+      "criterio": 5.0,
+      "dictamen": "cumple"
+    }
+  },
+  "alcance": "piloto_aleatorio",
+  "interrupcion": null
+}

@@ -1,0 +1,173 @@
+{
+  "foto": 71,
+  "ancho": 320,
+  "alto": 240,
+  "centroides": 9,
+  "desborde": false,
+  "coincidencias": 7,
+  "lista_centroides": [
+    {
+      "indice": 0,
+      "x": 133.015625,
+      "y": 1.40234375,
+      "area": 45,
+      "intensidad": 4966
+    },
+    {
+      "indice": 1,
+      "x": 317.9375,
+      "y": 33.8203125,
+      "area": 29,
+      "intensidad": 2863
+    },
+    {
+      "indice": 2,
+      "x": 57.7421875,
+      "y": 46.5546875,
+      "area": 89,
+      "intensidad": 9335
+    },
+    {
+      "indice": 3,
+      "x": 188.453125,
+      "y": 49.9921875,
+      "area": 100,
+      "intensidad": 12085
+    },
+    {
+      "indice": 4,
+      "x": 230.66796875,
+      "y": 110.9296875,
+      "area": 103,
+      "intensidad": 12576
+    },
+    {
+      "indice": 5,
+      "x": 63.37890625,
+      "y": 168.9609375,
+      "area": 99,
+      "intensidad": 10816
+    },
+    {
+      "indice": 6,
+      "x": 151.16015625,
+      "y": 183.7578125,
+      "area": 104,
+      "intensidad": 13193
+    },
+    {
+      "indice": 7,
+      "x": 198.43359375,
+      "y": 228.5625,
+      "area": 84,
+      "intensidad": 8958
+    },
+    {
+      "indice": 8,
+      "x": 267.83984375,
+      "y": 237.18359375,
+      "area": 45,
+      "intensidad": 4733
+    }
+  ],
+  "asociaciones": [
+    {
+      "indice_centroide": 6,
+      "id_catalogo": 45
+    },
+    {
+      "indice_centroide": 4,
+      "id_catalogo": 16
+    },
+    {
+      "indice_centroide": 3,
+      "id_catalogo": 46
+    },
+    {
+      "indice_centroide": 5,
+      "id_catalogo": 31
+    },
+    {
+      "indice_centroide": 2,
+      "id_catalogo": 5
+    },
+    {
+      "indice_centroide": 7,
+      "id_catalogo": 38
+    },
+    {
+      "indice_centroide": 0,
+      "id_catalogo": 44
+    }
+  ],
+  "valida": true,
+  "cuaternion": [
+    0.8797607421875,
+    -0.169464111328125,
+    0.098968505859375,
+    -0.4329833984375
+  ],
+  "latencia": {
+    "captura": {
+      "ciclos": 16660001,
+      "ms": 133.280008
+    },
+    "centroides": {
+      "ciclos": 392606,
+      "ms": 3.140848
+    },
+    "identificacion": {
+      "ciclos": 56796,
+      "ms": 0.454368
+    },
+    "triad": {
+      "ciclos": 1321,
+      "ms": 0.010568
+    },
+    "total": {
+      "ciclos": 17110724,
+      "ms": 136.885792
+    }
+  },
+  "muestreo": true,
+  "escena": {
+    "pose": {
+      "yaw": 19.5,
+      "pitch": 12.19,
+      "roll": 305.87
+    },
+    "optics": {
+      "distanceMm": 190,
+      "focalX": 548.4,
+      "focalY": 555.5
+    },
+    "patternId": "g5-concentrado-48-s530-d24-v4",
+    "guias": false,
+    "orden": 546,
+    "version": 22,
+    "desplazamiento_mm": {
+      "x": -6.6,
+      "y": 8.6
+    }
+  },
+  "actitud": {
+    "cuaternion": [
+      0.8797607421875,
+      -0.169464111328125,
+      0.098968505859375,
+      -0.4329833984375
+    ],
+    "x": 12.267693238610654,
+    "y": 19.17151156280538,
+    "z": -54.488680545786174
+  },
+  "comparacion": {
+    "error_ejes": {
+      "x": 0.07769323861066368,
+      "y": 0.32848843719460774,
+      "z": 0.3586805457861715
+    },
+    "error_angular": 0.5408380590418115
+  },
+  "fecha": "2026-12-06T18:04:03.607728"
+}

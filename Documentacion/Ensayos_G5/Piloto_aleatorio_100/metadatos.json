@@ -1,0 +1,49 @@
+{
+  "bitstream": "g5_anclaje_interior/tesis_definitiva.bit",
+  "sha256": "d1ee696aaa698d1e4bdace825e4df4852ae2823ecac127f8d475dd7c88da98af",
+  "puerto": "COM3",
+  "reloj_hz": 125000000,
+  "creado": "2026-12-06T17:53:18.218429-05:00",
+  "criterios": {
+    "rmse_deg": 1.0,
+    "validez_pct": 90.0,
+    "max_procesamiento_ms": 5.0
+  },
+  "escena": {
+    "patternId": "g5-concentrado-48-s530-d24-v4",
+    "version": 22,
+    "optics": {
+      "distanceMm": 190,
+      "focalX": 548.4,
+      "focalY": 555.5
+    },
+    "desplazamiento_mm": {
+      "x": -6.6,
+      "y": 8.6
+    }
+  },
+  "alcance": "piloto_aleatorio",
+  "plan_sha256": "ad0e3df3476c3d9ae1907fc0cc0654f51d1d608532a789581071ed0a839831b9",
+  "cargador_sha256": "7e19042286bfc212b040ff80487489ee943663cda56c7cad1a0865c7639b7e25",
+  "firmware_sha256": "9f1850ca2ff8b951cc14f53cfef7eb189e0b8f44ace35570749daa973061b3f6",
+  "generador_sha256": {
+    "capturas_guardadas_ui.js": "33fa0f910cc46dc3042ea61466f5ca8878dd294a9b709f957341ef385f499f57",
+    "central_pattern.js": "35b494ef465c14a6a11896722f34db03d741a28c6563a89e86b087e6e489248e",
+    "engine.js": "ef9162b0b63a3325030012a4ba4e66eeb7cdf6e994f45a599a1af8b58477973b",
+    "fixed_scene.js": "38d2a296306c1878999e3ca842923e740dfffdbef1b664f50c27423b0c8ee9c3",
+    "geometry.js": "4daec22f7e01c9c3299c734852d442788de7cb2ed193dcfc983cf1d28953a0fb",
+    "index.html": "105cba943e8a183fd3d56cf8ec384a99a47cf033f6ed7c399945fa449ce8b5b6",
+    "laboratorio_banco_ui.js": "57c17d36ef2f8251d9a5a2a9d11c95980f8b705a728683e286d7b73d7c7d55cf",
+    "patron_concentrado.js": "a28374e83723b2a5c8e2716d7170cb58d766dfa8498aff6777d522a12d762a2c",
+    "patron_rotacion.js": "b33d6e603140cd9bf5c9de9e24c72d346804a9592481f9a404a6ee80c418f55e",
+    "patron_rotacion_ui.js": "0fc25978fd4b32312ad879d68daad72680d80b764289d89569d12eb6bf1defce",
+    "patron_sintetico.html": "6d95e9f8af0dd57b11a089ed6b6e60f87e3f5472b076582ee8b0ee0e08d4b16f",
+    "rotating_scene.js": "0b99f3151371e83c6a9924fb2955c7df01a7fb13619f898a21adb318097e7734",
+    "simulator.js": "9d8247d11a1a350bbab784289ac03c9064e302b7f67aff67df67fe86af15436a",
+    "styles.css": "a27b90e78640d215a2a67610cc8a2a4ef20c44bdf453cb8abfe582536c36bec0",
+    "synthetic_pattern.css": "31f61fe7ae8e30ba62e5af50938662f289fffbaa2a5a1ce8f328b1046e08ea15",
+    "synthetic_pattern.js": "6c24c0557edf1461f08d1725ab45cfe47e79b36c576f6e1f3d0e890da0086994",
+    "synthetic_pattern_ui.js": "3f56fa5b313d440e2fec16c8f0b2dc1c42e2d3fedb598d9d067095d234002469"
+  },
+  "campana": "Piloto_G5_100_20261206_175318_210260"
+}
