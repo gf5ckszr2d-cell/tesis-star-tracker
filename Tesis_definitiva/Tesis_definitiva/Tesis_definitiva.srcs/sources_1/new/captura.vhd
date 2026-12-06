@@ -22,6 +22,7 @@ entity captura is
         direccion_lectura   : in unsigned(16 downto 0);
         dato_lectura        : out std_logic_vector(7 downto 0);
         cambio_imagen_lista_clk : out std_logic;
+        adquiriendo : out std_logic := '0';
         cambio_fin_lectura  : in std_logic;
 
         reloj_listo : out std_logic;
@@ -44,35 +45,29 @@ architecture rtl of captura is
 
     signal estado_control : estado_control_t := ESPERAR_START;
 
-    signal reinicio_meta : std_logic := '1';
-    signal reinicio_pclk : std_logic := '1';
-
+    signal muestra_meta, muestra, anterior : std_logic_vector(10 downto 0) := (others => '0');
+    signal pclk_previo : std_logic := '0';
     attribute ASYNC_REG : string;
-    attribute ASYNC_REG of reinicio_meta : signal is "TRUE";
-    attribute ASYNC_REG of reinicio_pclk : signal is "TRUE";
+    attribute ASYNC_REG of muestra_meta, muestra : signal is "TRUE";
+    type estado_imagen_t is (LIBRE, ESPERAR_VSYNC, LEER_CUADRO, PUBLICADA);
+    signal estado_imagen : estado_imagen_t := LIBRE;
+    signal bytes_linea : natural range 0 to 640 := 0;
+    signal lineas : natural range 0 to 240 := 0;
+    signal siguiente : unsigned(16 downto 0) := (others => '0');
+    signal linea_abierta, cuadro_malo : std_logic := '0';
 
     signal inicio_configuracion : std_logic := '0';
     signal fin_configuracion    : std_logic;
     signal error_configuracion  : std_logic;
 
     signal configurada      : std_logic := '0';
-    signal configurada_pclk : std_logic;
 
     signal start_clk      : std_logic;
     signal start_anterior : std_logic := '0';
 
     signal cambio_captura          : std_logic := '0';
-    signal cambio_captura_pclk     : std_logic;
     signal cambio_captura_anterior : std_logic := '0';
     signal orden_captura_pclk      : std_logic := '0';
-
-    signal luminancia             : std_logic_vector(7 downto 0);
-    signal pixel_valido           : std_logic;
-    signal posicion_x             : unsigned(9 downto 0);
-    signal posicion_y             : unsigned(9 downto 0);
-    signal imagen_activa          : std_logic;
-    signal fin_imagen             : std_logic;
-    signal desbordamiento_captura : std_logic;
 
     signal escribir  : std_logic;
     signal direccion : unsigned(16 downto 0);
@@ -81,10 +76,8 @@ architecture rtl of captura is
     signal captura_ocupada         : std_logic;
     signal imagen_lista            : std_logic;
     signal cambio_imagen_lista     : std_logic;
-    signal desbordamiento_guardado : std_logic;
 
     signal fin_lectura_anterior : std_logic := '0';
-    signal cambio_fin_lectura_pclk : std_logic;
 
 begin
 
@@ -92,17 +85,6 @@ begin
 
     done  <= fin_configuracion;
     error <= error_configuracion;
-
-    process(pclk, reset)
-    begin
-        if reset = '1' then
-            reinicio_meta <= '1';
-            reinicio_pclk <= '1';
-        elsif rising_edge(pclk) then
-            reinicio_meta <= '0';
-            reinicio_pclk <= reinicio_meta;
-        end if;
-    end process;
 
     generador_reloj : entity work.ov7670_xclk_gen
         port map (
@@ -181,104 +163,81 @@ begin
             dato_salida  => start_clk
         );
 
-    sincronizar_configurada : entity work.sincronizador_cdc
-        port map (
-            clk_destino  => pclk,
-            reset        => reinicio_pclk,
-            dato_entrada => configurada,
-            dato_salida  => configurada_pclk
-        );
+    cambio_imagen_lista_clk <= cambio_imagen_lista;
+    adquiriendo <= captura_ocupada;
+    captura_ocupada <= '1' when estado_imagen = LEER_CUADRO else '0';
+    imagen_lista <= '1' when estado_imagen = PUBLICADA else '0';
+    orden_captura_pclk <= cambio_captura xor cambio_captura_anterior;
 
-    sincronizar_orden_captura : entity work.sincronizador_cdc
-        port map (
-            clk_destino  => pclk,
-            reset        => reinicio_pclk,
-            dato_entrada => cambio_captura,
-            dato_salida  => cambio_captura_pclk
-        );
-
-    process(pclk)
+    process(clk)
     begin
-        if rising_edge(pclk) then
-            orden_captura_pclk <= '0';
-            if reinicio_pclk = '1' then
+        if rising_edge(clk) then
+            muestra_meta <= pclk & vsync & href & datos;
+            muestra <= muestra_meta;
+            anterior <= muestra;
+            pclk_previo <= anterior(10);
+            escribir <= '0';
+            if reset = '1' then
+                estado_imagen <= LIBRE;
                 cambio_captura_anterior <= '0';
-            else
-                cambio_captura_anterior <= cambio_captura_pclk;
-                if cambio_captura_pclk /= cambio_captura_anterior then
-                    orden_captura_pclk <= '1';
+                cambio_imagen_lista <= '0';
+                bytes_linea <= 0;
+                lineas <= 0;
+                linea_abierta <= '0';
+                cuadro_malo <= '0';
+                siguiente <= (others => '0');
+            elsif estado_imagen = LIBRE then
+                if orden_captura_pclk = '1' then
+                    cambio_captura_anterior <= cambio_captura;
+                    estado_imagen <= ESPERAR_VSYNC;
+                end if;
+            elsif estado_imagen = PUBLICADA then
+                if cambio_fin_lectura /= fin_lectura_anterior then
+                    estado_imagen <= LIBRE;
+                end if;
+            elsif anterior(10) = '1' and pclk_previo = '0' then
+                if anterior(9) = '1' then
+                    if estado_imagen = LEER_CUADRO and cuadro_malo = '0' and siguiente = 76800 and
+                       ((lineas = 240 and linea_abierta = '0') or
+                        (lineas = 239 and linea_abierta = '1' and bytes_linea = 640)) then
+                        cambio_imagen_lista <= not cambio_imagen_lista;
+                        estado_imagen <= PUBLICADA;
+                    else
+                        estado_imagen <= LEER_CUADRO;
+                    end if;
+                    bytes_linea <= 0;
+                    lineas <= 0;
+                    siguiente <= (others => '0');
+                    linea_abierta <= '0';
+                    cuadro_malo <= '0';
+                elsif estado_imagen = LEER_CUADRO then
+                    if anterior(8) = '1' then
+                        linea_abierta <= '1';
+                        if bytes_linea < 640 and lineas < 240 then
+                            if bytes_linea mod 2 = 0 and siguiente < 76800 then
+                                direccion <= siguiente;
+                                dato <= anterior(7 downto 0);
+                                escribir <= '1';
+                                siguiente <= siguiente + 1;
+                            end if;
+                            bytes_linea <= bytes_linea + 1;
+                        else
+                            cuadro_malo <= '1';
+                        end if;
+                    elsif linea_abierta = '1' then
+                        if bytes_linea /= 640 then
+                            cuadro_malo <= '1';
+                        end if;
+                        if lineas < 240 then
+                            lineas <= lineas + 1;
+                        end if;
+                        linea_abierta <= '0';
+                        bytes_linea <= 0;
+                    end if;
                 end if;
             end if;
         end if;
     end process;
-
-    sincronizar_imagen_lista : entity work.sincronizador_cdc
-        port map (
-            clk_destino  => clk,
-            reset        => reset,
-            dato_entrada => cambio_imagen_lista,
-            dato_salida  => cambio_imagen_lista_clk
-        );
-
-    sincronizar_fin_envio : entity work.sincronizador_cdc
-        port map (
-            clk_destino  => pclk,
-            reset        => reinicio_pclk,
-            dato_entrada => cambio_fin_lectura,
-            dato_salida  => cambio_fin_lectura_pclk
-        );
-
-    capturar_imagen : entity work.captura_y
-        generic map (
-            ANCHO_IMAGEN => 320,
-            ALTO_IMAGEN  => 240
-        )
-        port map (
-            pclk      => pclk,
-            reset     => reinicio_pclk,
-            habilitar => configurada_pclk,
-
-            vsync => vsync,
-            href  => href,
-            datos => datos,
-
-            luminancia     => luminancia,
-            pixel_valido   => pixel_valido,
-            posicion_x     => posicion_x,
-            posicion_y     => posicion_y,
-            imagen_activa  => imagen_activa,
-            fin_imagen     => fin_imagen,
-            desbordamiento => desbordamiento_captura
-        );
-
-    guardar_captura : entity work.guardar_imagen
-        generic map (
-            ANCHO_IMAGEN   => 320,
-            ALTO_IMAGEN    => 240,
-            BITS_DIRECCION => 17
-        )
-        port map (
-            pclk  => pclk,
-            reset => reinicio_pclk,
-
-            iniciar_captura    => orden_captura_pclk,
-            cambio_fin_lectura => cambio_fin_lectura_pclk,
-
-            luminancia   => luminancia,
-            pixel_valido => pixel_valido,
-            posicion_x   => posicion_x,
-            posicion_y   => posicion_y,
-            fin_imagen   => fin_imagen,
-
-            escribir  => escribir,
-            direccion => direccion,
-            dato      => dato,
-
-            captura_ocupada     => captura_ocupada,
-            imagen_lista        => imagen_lista,
-            cambio_imagen_lista => cambio_imagen_lista,
-            desbordamiento      => desbordamiento_guardado
-        );
 
     memoria_imagen : entity work.bram_imagen
         generic map (
@@ -287,7 +246,7 @@ begin
             TOTAL_PIXELES  => 76800
         )
         port map (
-            clk_escritura       => pclk,
+            clk_escritura       => clk,
             habilitar_escritura => escribir,
             direccion_escritura => direccion,
             dato_escritura      => dato,

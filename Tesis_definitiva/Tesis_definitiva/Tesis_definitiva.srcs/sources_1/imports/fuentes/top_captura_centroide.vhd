@@ -23,7 +23,8 @@ entity top_captura_centroide is
         intensidad_estrella : out unsigned(24 downto 0);
         estrella_valida, resultado_listo, overflow : out std_logic;
         cantidad : out integer range 0 to 64;
-        liberar_imagen : in std_logic
+        liberar_imagen : in std_logic;
+        adquiriendo, iniciar_deteccion : out std_logic := '0'
     );
 end entity;
 
@@ -37,6 +38,7 @@ architecture rtl of top_captura_centroide is
     signal direccion_br, direccion_centroide : unsigned(16 downto 0);
     signal dato_br : std_logic_vector(7 downto 0);
 begin
+    iniciar_deteccion <= iniciar_centroides;
     iniciar_centroides <= '1' when estado = ARRANCAR_CENTROIDES else '0';
     resultado_listo <= '1' when estado = ENTREGAR_RESULTADO else '0';
     direccion_br <= direccion_externa when estado = ENTREGAR_RESULTADO else direccion_centroide;
@@ -78,7 +80,7 @@ begin
             scl => scl, sda => sda, cam_reset => cam_reset, xclk => xclk,
             pclk => pclk, vsync => vsync, href => href, datos => datos,
             direccion_lectura => direccion_br, dato_lectura => dato_br,
-            cambio_imagen_lista_clk => cambio_imagen, cambio_fin_lectura => cambio_fin_lectura,
+            adquiriendo => adquiriendo, cambio_imagen_lista_clk => cambio_imagen, cambio_fin_lectura => cambio_fin_lectura,
             reloj_listo => reloj_listo, busy => busy, done => done, error => error
         );
 

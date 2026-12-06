@@ -85,11 +85,11 @@ begin
             report "ERROR: captura antes de VSYNC"
             severity failure;
 
-        href <= '0';
         vsync <= '1';
         avanzar;
 
         vsync <= '0';
+        href <= '0';
         avanzar;
 
         for y in 0 to ALTO - 1 loop

@@ -1,34 +1,42 @@
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
-use work.attitude_math_pkg.all;
+use work.matematica_actitud_pkg.all;
 
 entity enviar_actitud_uart is
-  port (
-    clk, reset, iniciar, valido : in std_logic;
-    cantidad : in unsigned(3 downto 0);
-    foto : in unsigned(31 downto 0);
-    q : in vec4_t;
-    uart_busy, uart_done : in std_logic;
-    uart_start : out std_logic;
-    uart_dato : out std_logic_vector(7 downto 0);
-    fin : out std_logic
-  );
+ generic (INCLUIR_LATENCIA : boolean := false);
+port (
+clk, reset, iniciar, valido : in std_logic;
+cantidad : in unsigned(3 downto 0);
+foto : in unsigned(31 downto 0);
+q : in vector4_t;
+uart_busy, uart_done : in std_logic;
+uart_start : out std_logic;
+uart_dato : out std_logic_vector(7 downto 0);
+fin : out std_logic;
+latencia : in std_logic_vector(127 downto 0) := (others => '0')
+);
 end entity;
 
 architecture rtl of enviar_actitud_uart is
-  type bytes_t is array (0 to 25) of std_logic_vector(7 downto 0);
+  function longitud return natural is
+  begin
+    if INCLUIR_LATENCIA then return 42; end if;
+    return 26;
+  end function;
+  constant BYTES_DATOS : natural := longitud;
+  type bytes_t is array (0 to BYTES_DATOS - 1) of std_logic_vector(7 downto 0);
   type estado_t is (REPOSO, PREPARAR, ENVIAR, ESPERAR);
   signal estado : estado_t := REPOSO;
   signal paquete : bytes_t;
-  signal indice : natural range 0 to 26 := 0;
+  signal indice : natural range 0 to BYTES_DATOS := 0;
   signal suma : unsigned(7 downto 0) := (others => '0');
   signal dato : std_logic_vector(7 downto 0);
-begin
+  begin
   uart_dato <= dato;
 
   process(clk)
-  begin
+    begin
     if rising_edge(clk) then
       uart_start <= '0';
       fin <= '0';
@@ -40,6 +48,12 @@ begin
           when REPOSO =>
             if iniciar = '1' then
               paquete(0 to 3) <= (x"53", x"54", x"51", x"32");
+              if INCLUIR_LATENCIA then
+                paquete(3) <= x"33";
+                for k in 0 to 15 loop
+                  paquete(26+k) <= latencia(8*k+7 downto 8*k);
+                end loop;
+              end if;
               paquete(4) <= "0000000" & valido;
               paquete(5) <= "0000" & std_logic_vector(cantidad);
               for k in 0 to 3 loop
@@ -57,7 +71,7 @@ begin
               estado <= PREPARAR;
             end if;
           when PREPARAR =>
-            if indice = 26 then
+            if indice = BYTES_DATOS then
               dato <= std_logic_vector(suma);
             else
               dato <= paquete(indice);
@@ -66,14 +80,14 @@ begin
           when ENVIAR =>
             if uart_busy = '0' then
               uart_start <= '1';
-              if indice < 26 then
+              if indice < BYTES_DATOS then
                 suma <= suma + unsigned(dato);
               end if;
               estado <= ESPERAR;
             end if;
           when ESPERAR =>
             if uart_done = '1' then
-              if indice = 26 then
+              if indice = BYTES_DATOS then
                 fin <= '1';
                 estado <= REPOSO;
               else

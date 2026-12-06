@@ -21,6 +21,7 @@ entity guardar_imagen is
         posicion_x   : in unsigned(9 downto 0);
         posicion_y   : in unsigned(9 downto 0);
         fin_imagen   : in std_logic;
+        captura_invalida : in std_logic;
 
         escribir  : out std_logic;
         direccion : out unsigned(BITS_DIRECCION - 1 downto 0);
@@ -139,6 +140,7 @@ begin
                             if to_integer(posicion_x) < ANCHO_IMAGEN and
                                to_integer(posicion_y) < ALTO_IMAGEN and
                                direccion_pixel < TOTAL_PIXELES and
+                               direccion_pixel = contador_actual and
                                contador_actual < TOTAL_PIXELES then
 
                                 escribir_reg <= '1';
@@ -165,7 +167,7 @@ begin
                         if fin_imagen = '1' then
 
                             if contador_actual = TOTAL_PIXELES and
-                               error_actual = '0' then
+                               error_actual = '0' and captura_invalida = '0' then
 
                                 imagen_lista_reg <= '1';
 

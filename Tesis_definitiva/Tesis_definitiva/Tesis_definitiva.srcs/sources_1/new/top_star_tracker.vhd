@@ -1,7 +1,6 @@
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
-use work.attitude_math_pkg.all;
 
 entity top_star_tracker is
     port (
@@ -31,10 +30,11 @@ entity top_star_tracker is
 end entity;
 
 architecture rtl of top_star_tracker is
+    use work.matematica_actitud_pkg.all;
     constant UMBRAL : natural := 45;
     type estados is (
         ESPERAR_RESULTADO, IDENTIFICAR, RESOLVER_ACTITUD, ENVIAR_IMAGEN,
-        ENVIAR_CENTROIDES, ENVIAR_MATCHES, ENVIAR_ACTITUD
+        ENVIAR_CENTROIDES, ENVIAR_COINCIDENCIAS, ENVIAR_ACTITUD
     );
     signal estado : estados := ESPERAR_RESULTADO;
     signal resultado_listo, liberar_imagen : std_logic;
@@ -52,38 +52,74 @@ architecture rtl of top_star_tracker is
     signal indice_det, indice_uart : integer range 0 to 63;
     signal indice_id : unsigned(7 downto 0);
     signal estrella_valida, comenzar_foto, lista_id : std_logic;
-    signal fin_id, exito_id, match_valido : std_logic;
-    signal cantidad_id, cantidad_matches : unsigned(3 downto 0) := (others => '0');
-    signal match_id : unsigned(8 downto 0);
-    signal match_indice : unsigned(7 downto 0);
-    signal match_rayo : std_logic_vector(47 downto 0);
+    signal fin_id, exito_id, coincidencia_valida : std_logic;
+    signal cantidad_id, total_coincidencias : unsigned(3 downto 0) := (others => '0');
+    signal id_catalogo : unsigned(8 downto 0);
+    signal indice_observado : unsigned(7 downto 0);
+    signal rayo_observado : std_logic_vector(47 downto 0);
     signal foto : unsigned(31 downto 0) := (others => '0');
-    signal inicio_matches, fin_uart_matches, inicio_uart_matches : std_logic;
-    signal dato_uart_matches : std_logic_vector(7 downto 0);
-    signal q : vec4_t;
+    signal inicio_coincidencias, fin_uart_coincidencias, inicio_uart_coincidencias : std_logic;
+    signal dato_uart_coincidencias : std_logic_vector(7 downto 0);
+    signal q : vector4_t;
     signal fin_actitud, actitud_valida : std_logic;
     signal inicio_actitud_uart, fin_actitud_uart, inicio_uart_actitud : std_logic;
     signal dato_uart_actitud : std_logic_vector(7 downto 0);
+    signal adquiriendo, iniciar_deteccion : std_logic;
+    signal ciclos : unsigned(31 downto 0) := (others => '0');
+    signal marca_captura, marca_deteccion, marca_id, marca_triad : unsigned(31 downto 0);
+    signal duracion_captura, duracion_deteccion, duracion_id, duracion_triad : unsigned(31 downto 0);
+    signal adquisicion_previa : std_logic := '0';
 begin
+    process(clk)
+    begin
+        if rising_edge(clk) then
+            if reset = '1' then
+                ciclos <= (others => '0');
+                adquisicion_previa <= '0';
+            else
+                ciclos <= ciclos + 1;
+                adquisicion_previa <= adquiriendo;
+                if adquiriendo = '1' and adquisicion_previa = '0' then
+                    marca_captura <= ciclos;
+                end if;
+                if iniciar_deteccion = '1' then
+                    duracion_captura <= ciclos - marca_captura;
+                    marca_deteccion <= ciclos;
+                end if;
+                if comenzar_foto = '1' then
+                    duracion_deteccion <= ciclos - marca_deteccion;
+                    marca_id <= ciclos;
+                end if;
+                if estado = IDENTIFICAR and fin_id = '1' then
+                    duracion_id <= ciclos - marca_id;
+                    marca_triad <= ciclos;
+                end if;
+                if estado = RESOLVER_ACTITUD and fin_actitud = '1' then
+                    duracion_triad <= ciclos - marca_triad;
+                end if;
+            end if;
+        end if;
+    end process;
+
     comenzar_foto <= '1' when estado = ESPERAR_RESULTADO and resultado_listo = '1' else '0';
     lista_id <= '1' when estado = IDENTIFICAR else '0';
     indice_det <= to_integer(indice_id(5 downto 0)) when estado = IDENTIFICAR else indice_uart;
 
     inicio_lista <= '1' when estado = ENVIAR_IMAGEN and fin_foto = '1' else '0';
-    inicio_matches <= '1' when estado = ENVIAR_CENTROIDES and fin_lista = '1' else '0';
-    inicio_actitud_uart <= '1' when estado = ENVIAR_MATCHES and fin_uart_matches = '1' else '0';
+    inicio_coincidencias <= '1' when estado = ENVIAR_CENTROIDES and fin_lista = '1' else '0';
+    inicio_actitud_uart <= '1' when estado = ENVIAR_COINCIDENCIAS and fin_uart_coincidencias = '1' else '0';
     liberar_imagen <= '1' when estado = ENVIAR_ACTITUD and fin_actitud_uart = '1' else '0';
 
     with estado select inicio_uart <=
         inicio_uart_foto when ENVIAR_IMAGEN,
         inicio_uart_lista when ENVIAR_CENTROIDES,
-        inicio_uart_matches when ENVIAR_MATCHES,
+        inicio_uart_coincidencias when ENVIAR_COINCIDENCIAS,
         inicio_uart_actitud when ENVIAR_ACTITUD,
         '0' when others;
     with estado select dato_uart <=
         dato_uart_foto when ENVIAR_IMAGEN,
         dato_uart_lista when ENVIAR_CENTROIDES,
-        dato_uart_matches when ENVIAR_MATCHES,
+        dato_uart_coincidencias when ENVIAR_COINCIDENCIAS,
         dato_uart_actitud when ENVIAR_ACTITUD,
         (others => '0') when others;
 
@@ -94,7 +130,7 @@ begin
                 estado <= ESPERAR_RESULTADO;
                 enviar_foto <= '0';
                 foto <= (others => '0');
-                cantidad_matches <= (others => '0');
+                total_coincidencias <= (others => '0');
             else
                 case estado is
                     when ESPERAR_RESULTADO =>
@@ -104,7 +140,7 @@ begin
                         end if;
                     when IDENTIFICAR =>
                         if fin_id = '1' then
-                            cantidad_matches <= cantidad_id;
+                            total_coincidencias <= cantidad_id;
                             estado <= RESOLVER_ACTITUD;
                         end if;
                     when RESOLVER_ACTITUD =>
@@ -118,10 +154,10 @@ begin
                         end if;
                     when ENVIAR_CENTROIDES =>
                         if fin_lista = '1' then
-                            estado <= ENVIAR_MATCHES;
+                            estado <= ENVIAR_COINCIDENCIAS;
                         end if;
-                    when ENVIAR_MATCHES =>
-                        if fin_uart_matches = '1' then
+                    when ENVIAR_COINCIDENCIAS =>
+                        if fin_uart_coincidencias = '1' then
                             estado <= ENVIAR_ACTITUD;
                         end if;
                     when ENVIAR_ACTITUD =>
@@ -133,41 +169,43 @@ begin
         end if;
     end process;
 
-    u_identificador : entity work.star_identifier
+    u_identificador : entity work.identificar_estrellas
         port map (
-            clk => clk, rst => reset, list_ready => lista_id,
-            list_overflow => overflow, star_count => to_unsigned(cantidad, 8),
-            rd_index => indice_id, rd_valid => estrella_valida,
-            rd_x_q8_8 => resize(x, 18), rd_y_q8_8 => resize(y, 18),
-            rd_intensity => intensidad, busy => open, done => fin_id,
-            success => exito_id, identified_count => cantidad_id,
-            match_valid => match_valido, match_star_index => match_indice,
-            match_catalog_index => match_id, match_ray => match_rayo
+            clk => clk, reset => reset, lista_disponible => lista_id,
+            desborde_lista => overflow, total_centroides => to_unsigned(cantidad, 8),
+            indice_lectura => indice_id, centroide_valido => estrella_valida,
+            x_c => resize(x, 18), y_c => resize(y, 18),
+            intensidad_c => intensidad, busy => open, fin => fin_id,
+            identificacion_valida => exito_id, total_identificadas => cantidad_id,
+            coincidencia_valida => coincidencia_valida, indice_centroide => indice_observado,
+            indice_catalogo => id_catalogo, rayo_observado => rayo_observado
         );
 
-    coincidencias_uart : entity work.enviar_matches_uart
+    coincidencias_uart : entity work.enviar_coincidencias_uart
         port map (
             clk => clk, reset => reset, nueva_foto => comenzar_foto,
-            match_valido => match_valido, iniciar => inicio_matches,
-            indice => match_indice, id => resize(match_id + 1, 8), foto => foto,
+            coincidencia_valida => coincidencia_valida, iniciar => inicio_coincidencias,
+            indice => indice_observado, id => resize(id_catalogo + 1, 8), foto => foto,
             uart_busy => uart_busy, uart_done => uart_done,
-            uart_start => inicio_uart_matches, uart_dato => dato_uart_matches,
-            fin => fin_uart_matches
+            uart_start => inicio_uart_coincidencias, uart_dato => dato_uart_coincidencias,
+            fin => fin_uart_coincidencias
         );
 
-    u_actitud : entity work.attitude_triad
+    u_actitud : entity work.calcular_actitud_triad
         port map (
-            clk => clk, rst => reset, frame_start => comenzar_foto,
-            match_valid => match_valido, match_ray => match_rayo,
-            match_catalog_index => match_id, solve => fin_id,
-            identification_ok => exito_id, quaternion => q, busy => open,
-            done => fin_actitud, valid => actitud_valida
+            clk => clk, reset => reset, nueva_foto => comenzar_foto,
+            coincidencia_valida => coincidencia_valida, rayo_observado => rayo_observado,
+            indice_catalogo => id_catalogo, start => fin_id,
+            identificacion_valida => exito_id, cuaternion => q, busy => open,
+            fin => fin_actitud, valido => actitud_valida
         );
 
     actitud_uart : entity work.enviar_actitud_uart
+        generic map (INCLUIR_LATENCIA => true)
         port map (
             clk => clk, reset => reset, iniciar => inicio_actitud_uart,
-            valido => actitud_valida, cantidad => cantidad_matches, foto => foto, q => q,
+            valido => actitud_valida, cantidad => total_coincidencias, foto => foto, q => q,
+            latencia => std_logic_vector(duracion_triad & duracion_id & duracion_deteccion & duracion_captura),
             uart_busy => uart_busy, uart_done => uart_done, uart_start => inicio_uart_actitud,
             uart_dato => dato_uart_actitud, fin => fin_actitud_uart
         );
@@ -183,7 +221,8 @@ begin
             indice_estrella => indice_det, x_estrella => x, y_estrella => y,
             area_estrella => area, intensidad_estrella => intensidad,
             estrella_valida => estrella_valida, resultado_listo => resultado_listo,
-            overflow => overflow, cantidad => cantidad, liberar_imagen => liberar_imagen
+            overflow => overflow, cantidad => cantidad, liberar_imagen => liberar_imagen,
+            adquiriendo => adquiriendo, iniciar_deteccion => iniciar_deteccion
         );
 
     foto_uart : entity work.enviar_imagen_uart
