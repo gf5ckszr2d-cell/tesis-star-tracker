@@ -1,0 +1,73 @@
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+package catalogo_estelar_g5_pkg is
+constant CONFIG_CENTRO_X_Q8 : integer := 40832;
+constant CONFIG_CENTRO_Y_Q8 : integer := 30592;
+constant CONFIG_ESCALA_X : integer := 15297;
+constant CONFIG_ESCALA_Y : integer := 15101;
+constant CONFIG_MIN_COINCIDENCIAS : positive := 5;
+constant TOTAL_ESTRELLAS_G5 : positive := 48;
+type rom_rayos_t is array(0 to TOTAL_ESTRELLAS_G5-1) of std_logic_vector(47 downto 0);
+constant CATALOGO_ESTRELLAS_G5 : rom_rayos_t := (
+  0 => x"F5E7EECF7E70",
+  1 => x"49DF1581664C",
+  2 => x"BC862FCA61B6",
+  3 => x"BC08CB115EAB",
+  4 => x"0E1123547A39",
+  5 => x"3203C9366850",
+  6 => x"2E46F248768D",
+  7 => x"0348C9B173DC",
+  8 => x"E6381E2D79B1",
+  9 => x"CF94DCB6711C",
+  10 => x"BC710B9B6C19",
+  11 => x"1380E6537BE0",
+  12 => x"4B97D3FD5D74",
+  13 => x"3844374B64CD",
+  14 => x"B5EEE64B652D",
+  15 => x"30AF0CFE75AA",
+  16 => x"D9CFF31C797D",
+  17 => x"FF2A08797FB7",
+  18 => x"EC3737987196",
+  19 => x"D3A42AA6703D",
+  20 => x"42EAFB696D05",
+  21 => x"F9201E5A7C29",
+  22 => x"1AF6FFF47D21",
+  23 => x"EE3CD06E757F",
+  24 => x"D5F10CDC7835",
+  25 => x"FDCF364C73E4",
+  26 => x"B2751FA460CD",
+  27 => x"DF5136616F2B",
+  28 => x"4DEBEDD463EA",
+  29 => x"3B1CDD706C26",
+  30 => x"2317324B705B",
+  31 => x"1C93D45F74E5",
+  32 => x"E516E2D179B0",
+  33 => x"4ABF2C6C5DEF",
+  34 => x"E62305837D3D",
+  35 => x"C520D1C767D5",
+  36 => x"06E0F7A57F8B",
+  37 => x"3F81218469F6",
+  38 => x"CEFCFC55762F",
+  39 => x"FBD9DCD67B01",
+  40 => x"2BE3D61E70B6",
+  41 => x"D499CE046D8E",
+  42 => x"24C9E61977D5",
+  43 => x"10A5101B7DE3",
+  44 => x"320824BE6FF1",
+  45 => x"20D60CE87B0B",
+  46 => x"C2A3ECD56EB0",
+  47 => x"C4741AB96E1C"
+);
+type rom_xy_t is array(0 to 7) of std_logic_vector(33 downto 0);
+constant COORDENADAS_CENTRALES_G5 : rom_xy_t := (
+  0 => "0011100111011011001100001100001000",
+  1 => "0111101011101001101110101010100011",
+  2 => "0100110111110101000101001010101000",
+  3 => "1000101011010100100111011110110100",
+  4 => "0001011100011110100101111100001100",
+  5 => "0101111010000111101001101111100101",
+  6 => "0111010000000001000011000001101100",
+  7 => "1001100011101100000011110100111101"
+);
+end package;

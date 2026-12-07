@@ -57,7 +57,7 @@ set_property -dict {PACKAGE_PIN D20 IOSTANDARD LVCMOS33} [get_ports start]
 
 # PCLK
 
-create_clock -name reloj_pclk -period 41.667 [get_ports pclk]
+set_max_delay -datapath_only 4.0 -from [get_ports {pclk datos[*] href vsync}] -to [get_pins -hierarchical -filter {NAME =~ */muestra_meta_reg*/D}]
 
 # LED0 - CONFIGURACION EN CURSO
 set_property -dict {PACKAGE_PIN R14 IOSTANDARD LVCMOS33} [get_ports busy]
@@ -72,15 +72,8 @@ set_property -dict {PACKAGE_PIN N16 IOSTANDARD LVCMOS33} [get_ports error]
 set_property -dict {PACKAGE_PIN M14 IOSTANDARD LVCMOS33} [get_ports reloj_listo]
 
 
-#set_false_path -to [get_pins {sincronizar_configurada/etapa_1_reg/D}]
 
-#set_false_path -to [get_pins {sincronizar_imagen_lista/etapa_1_reg/D}]
 
-#set_false_path -to [get_pins {sincronizar_fin_envio/etapa_1_reg/D}]
 
-set_false_path -to [get_pins -hierarchical -filter {NAME =~ */sincronizar_configurada/etapa_1_reg/D}]
-set_false_path -to [get_pins -hierarchical -filter {NAME =~ */sincronizar_imagen_lista/etapa_1_reg/D}]
-set_false_path -to [get_pins -hierarchical -filter {NAME =~ */sincronizar_fin_envio/etapa_1_reg/D}]
 set_false_path -to [get_pins -hierarchical -filter {NAME =~ */sincronizar_start/etapa_1_reg/D}]
-set_false_path -to [get_pins -hierarchical -filter {NAME =~ */sincronizar_orden_captura/etapa_1_reg/D}]
-set_false_path -to [get_pins -hierarchical -filter {NAME =~ */reinicio_meta_reg/PRE || NAME =~ */reinicio_pclk_reg/PRE}]
+set_false_path -to [get_pins -hierarchical -filter {NAME =~ */sincronizar_disparo/etapa_1_reg/D}]

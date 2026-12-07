@@ -194,6 +194,7 @@ begin
                 if vsync_activo = '1' then
 
                     estado <= ESPERAR_IMAGEN;
+                    href_anterior <= '0';
 
                     if imagen_activa_reg = '1' then
                         fin_imagen_reg <= '1';

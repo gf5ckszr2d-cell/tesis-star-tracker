@@ -3,9 +3,9 @@
 library ieee;
 use ieee.numeric_std.all;
 
-package g5_ray_lut_pkg is
-  type g5_inv_sqrt_t is array (0 to 511) of unsigned(15 downto 0);
-  constant G5_INV_SQRT : g5_inv_sqrt_t := (
+package normalizacion_rayos_g5_pkg is
+  type tabla_inversas_raiz_t is array (0 to 511) of unsigned(15 downto 0);
+  constant INVERSA_RAIZ_G5 : tabla_inversas_raiz_t := (
     0 => to_unsigned(32767, 16),
     1 => to_unsigned(32764, 16),
     2 => to_unsigned(32760, 16),
@@ -519,4 +519,4 @@ package g5_ray_lut_pkg is
     510 => to_unsigned(30901, 16),
     511 => to_unsigned(30897, 16)
   );
-end package g5_ray_lut_pkg;
+end package normalizacion_rayos_g5_pkg;

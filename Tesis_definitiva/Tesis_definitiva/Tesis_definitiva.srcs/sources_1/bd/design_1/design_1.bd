@@ -1,7 +1,7 @@
 {
   "design": {
     "design_info": {
-      "boundary_crc": "0xD70381A15A6EDCF3",
+      "boundary_crc": "0xD70381A117C3EA6B",
       "device": "xc7z010clg400-1",
       "gen_directory": "../../../../Tesis_definitiva.gen/sources_1/bd/design_1",
       "name": "design_1",
@@ -15,7 +15,10 @@
       "top_star_tracker_0": "",
       "rst_ps7_0_100M": "",
       "xlconstant_0": "",
-      "xlconstant_1": ""
+      "xlconstant_1": "",
+      "disparo_pc_o_boton": "",
+      "pulso_disparo": "",
+      "observador_adquisicion_0": ""
     },
     "interface_ports": {
       "DDR": {
@@ -215,7 +218,17 @@
         "right": "0"
       },
       "start": {
-        "direction": "I"
+        "direction": "I",
+        "parameters": {
+          "PortType": {
+            "value": "undef",
+            "value_src": "ip_prop"
+          },
+          "PortType.PROP_SRC": {
+            "value": "false",
+            "value_src": "ip_prop"
+          }
+        }
       },
       "SCL": {
         "direction": "O"
@@ -520,7 +533,7 @@
             "value": "0"
           },
           "PCW_EN_EMIO_GPIO": {
-            "value": "0"
+            "value": "1"
           },
           "PCW_EN_EMIO_I2C0": {
             "value": "0"
@@ -694,7 +707,13 @@
             "value": "0xE000A000"
           },
           "PCW_GPIO_EMIO_GPIO_ENABLE": {
-            "value": "0"
+            "value": "1"
+          },
+          "PCW_GPIO_EMIO_GPIO_IO": {
+            "value": "1"
+          },
+          "PCW_GPIO_EMIO_GPIO_WIDTH": {
+            "value": "5"
           },
           "PCW_GPIO_HIGHADDR": {
             "value": "0xE000AFFF"
@@ -1648,10 +1667,10 @@
             "value": "0.058"
           },
           "PCW_UIPARAM_DDR_DQS_TO_CLK_DELAY_2": {
-            "value": "0"
+            "value": "0.0"
           },
           "PCW_UIPARAM_DDR_DQS_TO_CLK_DELAY_3": {
-            "value": "0"
+            "value": "0.0"
           },
           "PCW_UIPARAM_DDR_DQ_0_LENGTH_MM": {
             "value": "16.5"
@@ -1883,7 +1902,17 @@
             }
           },
           "start": {
-            "direction": "I"
+            "direction": "I",
+            "parameters": {
+              "PortType": {
+                "value": "undef",
+                "value_src": "ip_prop"
+              },
+              "PortType.PROP_SRC": {
+                "value": "false",
+                "value_src": "ip_prop"
+              }
+            }
           },
           "SCL": {
             "direction": "O"
@@ -1962,6 +1991,114 @@
             "value": "0"
           }
         }
+      },
+      "disparo_pc_o_boton": {
+        "vlnv": "xilinx.com:ip:util_vector_logic:2.0",
+        "ip_revision": "5",
+        "xci_name": "design_1_disparo_pc_o_boton_0",
+        "xci_path": "ip\\design_1_disparo_pc_o_boton_0\\design_1_disparo_pc_o_boton_0.xci",
+        "inst_hier_path": "disparo_pc_o_boton",
+        "has_run_ip_tcl": "true",
+        "parameters": {
+          "C_OPERATION": {
+            "value": "or"
+          },
+          "C_SIZE": {
+            "value": "1"
+          }
+        }
+      },
+      "pulso_disparo": {
+        "vlnv": "xilinx.com:ip:xlslice:1.0",
+        "ip_revision": "5",
+        "xci_name": "design_1_pulso_disparo_0",
+        "xci_path": "ip\\design_1_pulso_disparo_0\\design_1_pulso_disparo_0.xci",
+        "inst_hier_path": "pulso_disparo",
+        "has_run_ip_tcl": "true",
+        "parameters": {
+          "DIN_FROM": {
+            "value": "0"
+          },
+          "DIN_TO": {
+            "value": "0"
+          },
+          "DIN_WIDTH": {
+            "value": "5"
+          }
+        }
+      },
+      "observador_adquisicion_0": {
+        "vlnv": "xilinx.com:module_ref:observador_adquisicion:1.0",
+        "ip_revision": "1",
+        "xci_name": "design_1_observador_adquisicion_0_0",
+        "xci_path": "ip\\design_1_observador_adquisicion_0_0\\design_1_observador_adquisicion_0_0.xci",
+        "inst_hier_path": "observador_adquisicion_0",
+        "has_run_ip_tcl": "true",
+        "reference_info": {
+          "ref_type": "hdl",
+          "ref_name": "observador_adquisicion",
+          "boundary_crc": "0x0"
+        },
+        "ports": {
+          "clk": {
+            "type": "clk",
+            "direction": "I",
+            "parameters": {
+              "ASSOCIATED_RESET": {
+                "value": "reset",
+                "value_src": "constant"
+              },
+              "FREQ_HZ": {
+                "value": "125000000",
+                "value_src": "user_prop"
+              },
+              "CLK_DOMAIN": {
+                "value": "design_1_processing_system7_0_0_FCLK_CLK0",
+                "value_src": "default_prop"
+              }
+            }
+          },
+          "reset": {
+            "type": "rst",
+            "direction": "I",
+            "parameters": {
+              "POLARITY": {
+                "value": "ACTIVE_HIGH",
+                "value_src": "const_prop"
+              }
+            }
+          },
+          "start": {
+            "direction": "I",
+            "parameters": {
+              "PortType": {
+                "value": "undef",
+                "value_src": "ip_prop"
+              },
+              "PortType.PROP_SRC": {
+                "value": "false",
+                "value_src": "ip_prop"
+              }
+            }
+          },
+          "configurando": {
+            "direction": "I"
+          },
+          "configurada": {
+            "direction": "I"
+          },
+          "error_configuracion": {
+            "direction": "I"
+          },
+          "reloj_listo": {
+            "direction": "I"
+          },
+          "diagnostico": {
+            "direction": "O",
+            "left": "4",
+            "right": "0"
+          }
+        }
       }
     },
     "interface_nets": {
@@ -1997,10 +2134,23 @@
           "top_star_tracker_0/datos"
         ]
       },
+      "disparo_pc_o_boton_Res": {
+        "ports": [
+          "disparo_pc_o_boton/Res",
+          "observador_adquisicion_0/start",
+          "top_star_tracker_0/start"
+        ]
+      },
       "href_1": {
         "ports": [
           "href",
           "top_star_tracker_0/href"
+        ]
+      },
+      "observador_adquisicion_0_diagnostico": {
+        "ports": [
+          "observador_adquisicion_0/diagnostico",
+          "processing_system7_0/GPIO_I"
         ]
       },
       "pclk_1": {
@@ -2013,6 +2163,7 @@
         "ports": [
           "processing_system7_0/FCLK_CLK0",
           "rst_ps7_0_100M/slowest_sync_clk",
+          "observador_adquisicion_0/clk",
           "top_star_tracker_0/clk"
         ]
       },
@@ -2022,16 +2173,29 @@
           "rst_ps7_0_100M/ext_reset_in"
         ]
       },
+      "processing_system7_0_GPIO_O": {
+        "ports": [
+          "processing_system7_0/GPIO_O",
+          "pulso_disparo/Din"
+        ]
+      },
+      "pulso_disparo_Dout": {
+        "ports": [
+          "pulso_disparo/Dout",
+          "disparo_pc_o_boton/Op2"
+        ]
+      },
       "rst_ps7_0_100M_peripheral_reset": {
         "ports": [
           "rst_ps7_0_100M/peripheral_reset",
+          "observador_adquisicion_0/reset",
           "top_star_tracker_0/reset"
         ]
       },
       "start_1": {
         "ports": [
           "start",
-          "top_star_tracker_0/start"
+          "disparo_pc_o_boton/Op1"
         ]
       },
       "top_star_tracker_0_SCL": {
@@ -2043,7 +2207,8 @@
       "top_star_tracker_0_busy": {
         "ports": [
           "top_star_tracker_0/busy",
-          "busy"
+          "busy",
+          "observador_adquisicion_0/configurando"
         ]
       },
       "top_star_tracker_0_cam_reset": {
@@ -2055,19 +2220,22 @@
       "top_star_tracker_0_done": {
         "ports": [
           "top_star_tracker_0/done",
-          "done"
+          "done",
+          "observador_adquisicion_0/configurada"
         ]
       },
       "top_star_tracker_0_error": {
         "ports": [
           "top_star_tracker_0/error",
-          "error"
+          "error",
+          "observador_adquisicion_0/error_configuracion"
         ]
       },
       "top_star_tracker_0_reloj_listo": {
         "ports": [
           "top_star_tracker_0/reloj_listo",
-          "reloj_listo"
+          "reloj_listo",
+          "observador_adquisicion_0/reloj_listo"
         ]
       },
       "top_star_tracker_0_tx": {
