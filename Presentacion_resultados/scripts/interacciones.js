@@ -507,9 +507,9 @@
     s.append("text").attr("x",m.left+4).attr("y",m.top+3).text(yy);
   }
   const modes={
-    latency:{value:r=>r.ms, label:"Procesamiento (ms)", domain:[3.5,5.1], limit:5, caption:"100 mediciones · línea amarilla en 5,00 ms."},
-    error:{value:r=>r.error, label:"Error angular (°)", domain:[0,1.5], caption:"84 errores individuales · K1 compara el RMSE global."},
-    validity:{caption:"Bandera de actitud válida sobre 100 peticiones."},
+    latency:{value:r=>r.ms, label:"Procesamiento (ms)", domain:[3.5,10.2], limit:10, caption:"216 mediciones post-BRAM · criterio académico de 10,00 ms."},
+    error:{value:r=>r.error, label:"Error angular (°)", domain:[0,1.5], caption:"216 discrepancias nominales · K1 compara el RMSE global."},
+    validity:{caption:"Bandera interna sobre 216 solicitudes; no equivale a validez externa."},
   };
   function histogram(mode) {
     const spec=modes[mode];
@@ -517,15 +517,15 @@
     const {s,w,h,margin:m}=frame;
     if(mode==="validity"){
       const items=[{label:"Válida",n:ensayos.pilot.valid,color:"var(--data)"},{label:"Inválida",n:after.length-ensayos.pilot.valid,color:"var(--q)"}];
-      const x=d3.scaleLinear([0,100],[97,w-m.right-13]);
+      const x=d3.scaleLinear([0,after.length],[97,w-m.right-13]);
       const y=d3.scaleBand(items.map(t=>t.label),[38,166]).padding(.32);
       s.selectAll("rect").data(items).join("rect").attr("x",x(0)).attr("y",d=>y(d.label))
         .attr("width",d=>x(d.n)-x(0)).attr("height",y.bandwidth()).attr("fill",d=>d.color).attr("rx",3);
       s.selectAll(".rate-label").data(items).join("text").attr("x",12).attr("y",d=>y(d.label)+y.bandwidth()/2+4)
         .text(d=>d.label);
       s.selectAll(".rate-value").data(items).join("text").attr("x",d=>x(d.n)+7).attr("y",d=>y(d.label)+y.bandwidth()/2+4).text(d=>d.n);
-      s.append("line").attr("class","limit").attr("x1",x(90)).attr("x2",x(90)).attr("y1",26).attr("y2",173);
-      s.append("text").attr("class","threshold-label").attr("x",x(90)).attr("y",18).attr("text-anchor","middle").text("90 %");
+      s.append("line").attr("class","limit").attr("x1",x(.9*after.length)).attr("x2",x(.9*after.length)).attr("y1",26).attr("y2",173);
+      s.append("text").attr("class","threshold-label").attr("x",x(.9*after.length)).attr("y",18).attr("text-anchor","middle").text("90 %");
       s.append("g").attr("transform","translate(0,182)").call(d3.axisBottom(x).ticks(5));
     } else {
       const x=d3.scaleLinear(spec.domain,[m.left,w-m.right]);
@@ -542,6 +542,7 @@
     $("hist-caption").textContent=spec.caption;
   }
   function posePlot(target,mode) {
+    const poseRows=target==="paired-poses"?ensayos.complementary:after;
     const frame=plot(target,"Mapa de poses en yaw y pitch, con roll en el detalle");
     const {s,w,h,margin:m}=frame;
     const x=d3.scaleLinear([-25,25],[m.left,w-m.right]);
@@ -550,7 +551,7 @@
     const color = r=>mode==="roll" ? rollColor(r.pose.roll) : r.valida?"var(--data)":"var(--q)";
     const description = r=>`Toma ${r.foto} · X ${degrees(r.pose.pitch)} · Y ${degrees(r.pose.yaw)} · Z ${degrees(r.pose.roll)} · ${r.valida?"válida":"inválida"} · ${f(r.ms,3)} ms`;
     axes(frame,x,y,"Yaw (°)","Pitch (°)");
-    const circles=s.selectAll(".point").data(after).join("circle").attr("class","point")
+    const circles=s.selectAll(".point").data(poseRows).join("circle").attr("class","point")
       .attr("cx",r=>x(r.pose.yaw)).attr("cy",r=>y(r.pose.pitch)).attr("r",r=>r.valida?4:4.7)
       .attr("fill",color).attr("opacity",.88);
     if(mode!=="roll") circles.attr("tabindex",0).attr("role","button").attr("aria-label",description)
@@ -560,7 +561,7 @@
   }
   function setupCharts() {
     posePlot("paired-poses","roll");
-    const label="Poses reales · turquesa válida · violeta inválida.";
+    const label="Poses nominales · turquesa marcada válida · violeta inválida.";
     function render(mode){
       histogram(mode);
       $("pose-caption").textContent=label;

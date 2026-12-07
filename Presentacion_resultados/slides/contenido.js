@@ -3,7 +3,7 @@
   const { pilot, example, fpga, reconstruction } = ensayos;
   const optics=example.escena.optics;
   const [cx,cy]=reconstruction.centerQ8.map(value=>value/256);
-  const source = "https://github.com/gf5ckszr2d-cell/tesis-star-tracker/tree/b8a361d/Documentacion/Ensayos_G5";
+  const source = "https://github.com/gf5ckszr2d-cell/tesis-star-tracker/tree/6e461ea06bc5db9af36dce2a8ebf93a1458c5dca/Documentacion/Ensayos_G5";
   const link = (name, href = source) => `<a href="${href}" target="_blank" rel="noopener">${name}</a>`;
   const evidenceFile = path => source.replace("/tree/","/blob/")+"/"+path;
   const math = tex => `<div class="formula" data-math="${tex}"></div>`;
@@ -18,7 +18,7 @@
 
   const thesis = "Evaluación de la viabilidad técnica de una arquitectura íntegramente implementada en FPGA para la determinación de actitud mediante identificación estelar en un entorno experimental controlado.";
   add("portada","Portada",group[0],"","","<span>Avance de tesis · Ingeniería Mecatrónica · Ensayos</span><button type='button' id='cover-details'>Más detalles</button>",
-    "<p>El ensayo con el banco óptico G5 y la Arty Z7-10 evalúa la concordancia angular, la proporción de soluciones válidas y el tiempo de procesamiento en 100 orientaciones.</p>",
+    "<p>El ensayo con el banco óptico G5 y la Arty Z7-10 evalúa la concordancia angular, la proporción de soluciones válidas y el tiempo de procesamiento en 216 solicitudes factoriales y 100 complementarias.</p>",
     `<div class="cover-grid"><div><div class="eye">Presentación de resultados</div><h1>${thesis}</h1>
       <p class="byline"><strong>Alexander Bolivar Huachaca</strong><br>Asesora · Magistrada Ángela Michelle Rendón García</p></div>
       <figure><div id="hero-figure"></div><figcaption>Patrón de 48 fuentes · huella óptica del entorno G5</figcaption></figure></div>`);
@@ -78,19 +78,19 @@
     "Fuente · emisores UART, receptor G5 y documentación de STQ3",
     "<p>La PC también puede solicitar una toma vía ARM y GPIO. BTN1 conserva el disparo manual. Los cuatro contadores STQ3 van como enteros de 32 bits, little-endian. El receptor comprueba integridad y número de foto. La UART queda fuera de K3.</p>");
 
-  add("kpi","Indicadores del ensayo",group[1],"Tres indicadores para exactitud, disponibilidad de solución y procesamiento.",
+  add("kpi","Indicadores del ensayo",group[1],"Tres criterios: RMSE ≤ 1°, disponibilidad ≥ 90 % y procesamiento ≤ 10 ms.",
     `<table class="kpi-table"><thead><tr><th>Indicador / exigencia</th><th>Qué mide</th><th>Criterio documentado</th></tr></thead><tbody>
-    <tr><td>K1 · Exactitud<br><small>RF-06 · EF-06</small></td><td>Concordancia del cuaternión válido con la referencia angular del G5.</td><td><span class="num">≤ 1,00°</span><br>RMSE · LAP-01</td></tr>
-    <tr><td>K2 · Disponibilidad<br><small>RF-01 · RF-05 · RF-06</small></td><td>Proporción de peticiones que entregan una actitud marcada válida.</td><td><span class="num">≥ 90 %</span><br>Global · LAP-02</td></tr>
-    <tr><td>K3 · Latencia<br><small>RF-07 · EF-05</small></td><td>Tiempo desde imagen completa en BRAM hasta resultado TRIAD.</td><td><span class="num">≤ 5,00 ms</span><br>Por toma evaluable · LAP-03</td></tr></tbody></table>
-    <p class="minor annotated raster-note">Umbrales de evaluación consignados en los tres LAP.</p>`,
-    `Fuente · ${link("DoE-01 y tabla KPI",evidenceFile("Informes/DoE_01_y_tabla_KPI.md"))}`,"<p>K1 usa la referencia angular del generador. K2 cuenta las actitudes válidas sobre el total de peticiones. K3 evalúa el intervalo posterior a la captura.</p>");
+    <tr><td>K1 · Exactitud<br><small>RF-06 · EF-06</small></td><td>Discrepancia frente a la pose nominal del G5; aceptación exige referencia comprobada.</td><td><span class="num">≤ 1,00°</span><br>RMSE · LAP-01</td></tr>
+    <tr><td>K2 · Disponibilidad<br><small>RF-01 · RF-05 · RF-06</small></td><td>Bandera interna por solicitud; LAP-02 exige además contraste de asociaciones.</td><td><span class="num">≥ 90 %</span><br>Global · LAP-02</td></tr>
+    <tr><td>K3 · Latencia<br><small>RF-07 · EF-05</small></td><td>Tiempo desde imagen completa en BRAM hasta resultado TRIAD.</td><td><span class="num">≤ 10,00 ms</span><br>Por toma evaluable · LAP-03</td></tr></tbody></table>
+    <p class="minor annotated raster-note">Criterios aprobados de la tesis · distinguir valor observado y aceptación integral.</p>`,
+    `Fuente · ${link("Tesis · criterios y DOE final",evidenceFile("DoE_02/Resultado_final/README.md"))}`,"<p>K1 usa la referencia angular del generador. K2 cuenta las actitudes válidas sobre el total de peticiones. K3 evalúa el intervalo posterior a la captura.</p>");
 
   function lapRows(fields) {
     return `<div class="lap-register"><h3>Registro por corrida</h3>
     <table class="compact-table"><thead><tr><th scope="col">Corrida</th><th scope="col">X (°)</th><th scope="col">Y (°)</th><th scope="col">Z (°)</th>${fields.map(name=>`<th scope="col">${name}</th>`).join("")}</tr></thead>
-    <tbody>${[1,2,3].map(n=>`<tr><th scope="row">${n}</th>${"<td>—</td>".repeat(3+fields.length)}</tr>`).join("")}</tbody></table>
-    <p class="minor">DoE-02 provisional · 36 poses × 6 réplicas = 216 peticiones previstas.</p></div>`;
+    <tbody>${ensayos.after.slice(0,3).map(r=>{const values=fields[0]==="Error (°)"?[`${f(r.error,3)}°`,`R${String(r.n).padStart(3,"0")}`]:fields[0]==="Validez"?[r.valida?"Marcada válida":"Inválida",r.coincidencias]:[...r.stages,f(r.ms,3)];return `<tr><th scope="row">R${String(r.n).padStart(3,"0")}</th><td>${r.pose.pitch}</td><td>${r.pose.yaw}</td><td>${r.pose.roll}</td>${values.map(value=>`<td>${value}</td>`).join("")}</tr>`;}).join("")}</tbody></table>
+    <p class="minor">DoE-02 final · 36 poses × 6 réplicas = 216 solicitudes ejecutadas.</p></div>`;
   }
 
   add("lap-01","LAP-01 · Exactitud angular",group[2],"Comparar dos cuaterniones normalizados, expresados en el mismo marco.",
@@ -111,37 +111,37 @@
     <span class="protocol-key">Meta actual · ≥ 90 %</span></div>
     ${lapRows(["Validez","Coincidencias"])}</div>`,
     `Fuente · ${link("Protocolo LAP-02 en Drive","https://drive.google.com/file/d/1n05LaWBMHW_THwlT494cA1oCSLmhWisd/view?usp=drivesdk")}`,
-    "<p>El indicador cuenta la bandera de validez de la PL. Las peticiones sin imagen o sin solución permanecen en el total. El DoE-02 prevé 216 peticiones en seis rondas.</p>");
+    "<p>El indicador cuenta la bandera de validez de la PL. Las peticiones sin imagen o sin solución permanecen en el total. El DoE-02 registró 216 solicitudes en seis rondas. Se observaron 216 banderas válidas; el contraste externo exigido por LAP-02 sigue limitado.</p>");
 
   add("lap-03","LAP-03 · Latencia de procesamiento",group[2],"La ventana de K3 comienza al disponer del cuadro y termina al finalizar TRIAD.",
     `<div class="protocol-layout"><div class="stack"><figure>${captureTimeline()}</figure>
     ${math("t_{\\mathrm{PL}}\\,[\\mathrm{ms}]=10^3\\frac{C_{cent}+C_{id}+C_{triad}}{f_{\\mathrm{clk}}}")}
     <p class="minor">C · ciclos por etapa. Frecuencia de reloj · 125 MHz.</p>
-    <span class="protocol-key">Criterio LAP · ≤ 5,00 ms por toma verificable</span>
-    <p class="minor">5,00 ms equivalen a 625 000 ciclos.</p></div>
+    <span class="protocol-key">Criterio LAP · ≤ 10,00 ms por toma verificable</span>
+    <p class="minor">10,00 ms equivalen a 1 250 000 ciclos. El límite diagnóstico del software fue 5 ms.</p></div>
     ${lapRows(["Ciclos cent.","Ciclos ID","Ciclos TRIAD","Tiempo (ms)"])}</div>`,
     `Fuente · ${link("Protocolo LAP-03 en Drive","https://drive.google.com/file/d/1eBFsxjji4jGGknAYGp-pKebK-L3texEP/view?usp=drivesdk")}`,
     "<p>Ocho nanosegundos por ciclo a 125 MHz. La ventana K3 comprende centroide, reconstrucción geométrica e identificación en su contador común, y TRIAD. Se reporta cuántas peticiones tuvieron una medición disponible.</p>");
 
-  add("doe-02","Diseño experimental · DoE-02",group[2],"Matriz factorial confirmatoria provisional para caracterizar el efecto de la orientación.",
+  add("doe-02","Diseño experimental · DoE-02",group[2],"Matriz factorial confirmatoria ejecutada el 6 de diciembre de 2026.",
     `<div class="split"><table class="compact-table doe-levels"><thead><tr><th>Eje</th><th>Factor</th><th>Niveles de giro</th></tr></thead><tbody>
     <tr><th scope="row">X</th><td>Pitch</td><td>−15°, 0°, +15°</td></tr>
     <tr><th scope="row">Y</th><td>Yaw</td><td>−24°, 0°, +24°</td></tr>
     <tr><th scope="row">Z</th><td>Roll</td><td>0°, 90°, 180°, 270°</td></tr>
-    </tbody></table><div class="stack"><div class="num">216</div><h3>Peticiones previstas</h3><p>36 poses × 6 réplicas, una por pose en cada ronda.</p><p class="minor">Orden aleatorio reproducible · una matriz común para los tres LAP.</p></div></div>
+    </tbody></table><div class="stack"><div class="num">216</div><h3>Solicitudes ejecutadas</h3><p>36 poses × 6 réplicas, una por pose en cada ronda.</p><p class="minor">Orden aleatorio reproducible · una matriz común para los tres LAP.</p></div></div>
     <p class="minor annotated raster-note">La tasa de actitudes válidas dimensiona el lote. Se registran error angular, validez y tiempo de procesamiento.</p>`,
-    "Fuente · Documentacion/Ensayos_G5/DoE_02 · README y matriz provisional",
-    "<p>El piloto estima la variabilidad. La tasa válida de 0,84 con margen de cinco puntos y 95 % de confianza nominal requiere 207 peticiones bajo independencia. Se redondea a seis réplicas por pose para equilibrar las 36 celdas. La matriz permanece provisional.</p>");
+    "Fuente · Documentacion/Ensayos_G5/DoE_02/Resultado_final · matriz y registros",
+    "<p>El DOE final comprende 36 orientaciones nominales y seis capturas nuevas por pose, en seis rondas aleatorizadas con semilla 261126. Las 216 solicitudes no son orientaciones independientes.</p>");
 
-  add("doe","Orientaciones del ensayo físico",group[2],"El piloto registró 100 poses pseudoaleatorias y repitió el mismo orden para comparar las dos versiones.",
-    `<div class="split"><div class="stack"><div class="num large">${pilot.n}</div><h3>Orientaciones registradas</h3>
+  add("doe","Orientaciones del ensayo físico",group[2],"La campaña complementaria registró 100 orientaciones pseudoaleatorias el 6 de diciembre de 2026.",
+    `<div class="split"><div class="stack"><div class="num large">${ensayos.complementary.length}</div><h3>Orientaciones registradas</h3>
     ${flow("doe-flow",[["Pose XYZ","estímulo G5"],["Captura","luminancia QVGA"],["STQ3","actitud · ciclos","tdata"]])}
-    <h3>Tamaño de muestra para una proporción</h3>
-    ${math("n=\\frac{Z^2\\hat p(1-\\hat p)}{E^2}=\\frac{1{,}96^2\\cdot 0{,}84\\cdot 0{,}16}{0{,}05^2}\\approx 206{,}52\\;\\Rightarrow\\;207")}
-    <p class="minor">Validez observada 84 % · confianza nominal 95 % · margen objetivo ±5 puntos porcentuales. Se planificaron 216 peticiones para equilibrar las 36 poses.</p></div>
+    <h3>Resultados de la campaña complementaria</h3>
+    ${math("p_f=100\\,\\frac{99}{100}=99\\,\\%")}
+    <p class="minor">99 respuestas marcadas válidas · RMSE nominal 0,840° en 99 estimaciones · máximo post-BRAM 4,559 ms. P052: rechazo sin coincidencias.</p></div>
     <figure><div class="chart" id="paired-poses"></div><figcaption>Pitch y yaw registrados · el color codifica roll</figcaption></figure></div>`,
-    `Fuente · ${link("Registro físico del 26 de noviembre",evidenceFile("Datos/Lote_G5_100_20261126_183816_142016.jsonl"))}`,
-    "<p>El gráfico muestra las poses registradas del piloto. Cada petición se asocia con la pose programada en el generador G5, la salida de actitud y los ciclos de procesamiento.</p>");
+    `Fuente · ${link("Campaña complementaria del 6 de diciembre",evidenceFile("Piloto_aleatorio_100/corridas.jsonl"))}`,
+    "<p>El gráfico muestra las 100 poses de la campaña complementaria. P052 recibió imagen íntegra, detectó nueve centroides y terminó sin cuaternión por ausencia de coincidencias; permanece en el denominador y no recibe error angular cero.</p>");
 
   add("banco","Banco experimental G5",group[3],"Se rota el estímulo digital con monitor y cámara fijos.",
     `<div class="slide-tools" data-tabs="banco">${button("Vista superior",'data-show="planta" aria-pressed="true"')}${button("Vista frontal",'data-show="frente" aria-pressed="false"')}</div>
@@ -167,7 +167,7 @@
     "Fuente · patron_concentrado.js, central_pattern.js, patron_rotacion.js y raster original del G5",
     "<p>Se reutilizan los algoritmos originales de generación, rotación, proyección y raster. La vista de cámara usa la huella fija y el muestreo bilineal del generador. El cuaternión usa la convención de giro activo del banco, conjugada cuando se requiere llevarlo al marco de comparación del RTL. La vista es un cálculo geométrico.</p>");
 
-  const take=ensayos.after[0];
+  const take=ensayos.demo;
   const axes=[["X","pitch","x"],["Y","yaw","y"],["Z","roll","z"]];
   const [w,x,y,z]=example.cuaternion.map((q,i)=>(i?-q:q)/Math.hypot(...example.cuaternion));
   const deg=180/Math.PI;
@@ -176,7 +176,7 @@
     y:Math.atan2(2*(x*z-w*y),1-2*(x*x+y*y))*deg,
     z:(Math.atan2(2*(x*y-w*z),1-2*(x*x+z*z))*deg+360)%360,
   };
-  add("videos","Toma de prueba",group[4],`Toma ${take.foto} · imagen Y8 registrada por la Arty Z7-10.`,
+  add("videos","Toma de prueba",group[4],`Toma ilustrativa del piloto · imagen Y8 registrada por la Arty Z7-10.`,
     `<div class="video-grid"><figure class="surface"><div class="clip-screen">
     <img src="assets/captura-piloto.png" width="320" height="240" alt="Imagen Y8 de la toma 01"><span class="media-mark">Captura registrada · toma ${take.foto}</span></div>
     <figcaption class="frame-label">Luminancia Y8 · 320 × 240 px</figcaption></figure>
@@ -190,16 +190,16 @@
     "<p>Los ángulos medidos se obtienen del cuaternión registrado. El error global compara orientaciones. El tiempo K3 suma los ciclos de centroides, identificación y TRIAD.</p>");
 
   const { n,valid,rmse,proc } = pilot;
-  add("resultados","Resultados del ensayo físico",group[5],`Lote piloto G5 · ${n} peticiones registradas.`,
+  add("resultados","Resultados del ensayo físico",group[5],`DOE final G5 · ${n} solicitudes registradas · 6 de diciembre de 2026.`,
     `<div class="metrics">
-    <div><div class="metric-label">K1 · RMSE ANGULAR</div><div class="num">${f(rmse,3)}°</div><p class="minor">${valid} evaluables · criterio ≤ 1,00°</p></div>
-    <div><div class="metric-label">K2 · ACTITUD VÁLIDA</div><div class="num">${valid} %</div><p class="minor">${valid}/${n} · meta ≥ 90 % · <strong>En curso</strong></p></div>
-    <div><div class="metric-label">K3 · MÁXIMO OBSERVADO</div><div class="num">${f(proc.max,3)} ms</div><p class="minor">Media ${f(proc.mean,3)} ms · criterio ≤ 5,00 ms</p></div></div>
+    <div><div class="metric-label">K1 · RMSE NOMINAL</div><div class="num">${f(rmse,3)}°</div><p class="minor">${valid} evaluables · criterio ≤ 1,00°</p></div>
+    <div><div class="metric-label">K2 · BANDERA VÁLIDA</div><div class="num">${f(100*valid/n,0)} %</div><p class="minor">${valid}/${n} · meta ≥ 90 % · <strong>Bandera interna</strong></p></div>
+    <div><div class="metric-label">K3 · MÁXIMO OBSERVADO</div><div class="num">${f(proc.max,3)} ms</div><p class="minor">Media ${f(proc.mean,3)} ms · criterio ≤ 10,00 ms</p></div></div>
     <div class="slide-tools" data-tabs="result">${button("Latencia",'data-show="latency" aria-pressed="true"')}${button("Error angular",'data-show="error" aria-pressed="false"')}${button("Validez",'data-show="validity" aria-pressed="false"')}</div>
     <div class="chart-layout"><figure><div class="chart" id="pilot-hist"></div><figcaption id="hist-caption"></figcaption></figure><figure><div class="chart" id="pilot-poses"></div><figcaption id="pose-caption">Poses del ensayo físico.</figcaption></figure></div>
-    <p class="minor annotated raster-note">DoE-02 · 216 peticiones previstas (36 poses × 6 réplicas).</p>`,
-    `Fuente · ${link("Lote_G5_100_20261126_183816_142016.jsonl",evidenceFile("Datos/Lote_G5_100_20261126_183816_142016.jsonl"))} · procesamiento calculado a partir de los ciclos`,
-    "<p>Se recalculó RMSE de los errores angulares registrados, el porcentaje sobre todas las peticiones y los milisegundos desde los ciclos por etapa. El RMSE global se compara con el umbral K1. El error máximo individual es 1,341°. En K3 se contrastan los 100 tiempos con el umbral por toma.</p>");
+    <p class="minor annotated raster-note">DOE final · 144/216 discrepancias ≤ 1° (66,67 %). K1 evalúa el RMSE global.</p>`,
+    `Fuente · ${link("DOE final · corridas.jsonl",evidenceFile("DoE_02/Resultado_final/corridas.jsonl"))} · procesamiento calculado a partir de los ciclos`,
+    "<p>RMSE nominal 0,838652° sobre las 216 discrepancias, sin excluir errores superiores a 1°. Máximo individual 1,308049°. Las 216 banderas válidas no acreditan por sí solas la validez externa de LAP-02. El procesamiento máximo observado fue 4,503 ms, bajo el presupuesto académico de 10 ms; se excluyen adquisición y comunicación externa.</p>");
 
   const stageNames=["Centroides","Geometría e identificación","TRIAD"];
   const resources=["LUT","FF","BRAM","DSP"];
@@ -208,7 +208,7 @@
     <div data-panel="hardware" data-group="evolution" class="twocol"><div class="stack"><h3>Utilización · diseño colocado</h3><div class="bars">${fpga.resources.map(([used,total,pct],i)=>`<div class="bar-row"><span>${resources[i]}</span><span class="bar"><b style="width:${pct}%"></b></span><span>${f(pct,2)} %</span></div>`).join("")}</div>
       <p class="minor">${fpga.resources.map(([u,t],i)=>`${resources[i]} ${f(u,Number.isInteger(u)?0:1)}/${f(t,0)}`).join(" · ")}</p></div>
       <div class="stack"><h3>Timing posruteo</h3><div class="num">+${f(fpga.setup,3)} ns</div><p class="minor">WNS · margen de setup</p><div class="num q">+${f(fpga.hold,3)} ns</div><p class="minor">WHS · margen de hold</p></div></div>
-    <div data-panel="repeat" data-group="evolution" class="twocol" hidden><div class="stack"><h3>Dispersión entre tomas físicas</h3><table class="compact-table"><thead><tr><th>Etapa</th><th>Media ms</th><th>s · 100</th><th>s · 84</th></tr></thead><tbody>${pilot.stages.map((s,i)=>`<tr><td>${stageNames[i]}</td><td class="numcell">${f(s.mean,5)}</td><td class="numcell">${f(s.sd,5)}</td><td class="numcell">${f(pilot.validStages[i].sd,5)}</td></tr>`).join("")}</tbody></table>
+    <div data-panel="repeat" data-group="evolution" class="twocol" hidden><div class="stack"><h3>Dispersión entre tomas físicas</h3><table class="compact-table"><thead><tr><th>Etapa</th><th>Media ms</th><th>s · DOE 216</th><th>s · Aleatoria 100</th></tr></thead><tbody>${pilot.stages.map((s,i)=>`<tr><td>${stageNames[i]}</td><td class="numcell">${f(s.mean,5)}</td><td class="numcell">${f(s.sd,5)}</td><td class="numcell">${f(ensayos.complementaryStats.stages[i].sd,5)}</td></tr>`).join("")}</tbody></table>
       <p class="minor">Total ${f(proc.min,3)}–${f(proc.max,3)} ms · s = ${f(proc.sd,3)} ms. Identificación concentra la variación.</p></div>
     <div class="stack"><h3>Simulación XSim</h3><p>Repeticiones múltiples con imágenes registradas.</p><p>Validación por simulación de la cadena completa.</p></div></div>
     <div data-panel="capture-time" data-group="evolution" class="split" hidden><figure><h3>Duración de adquisición</h3>${acquisitionPeriods(pilot.capturePeriods)}
@@ -220,15 +220,15 @@
     <p class="minor">Media por etapa · ${pilot.stages.map((s,i)=>`${stageNames[i]} ${f(s.mean,5)} ms`).join(" · ")}</p>
     <p class="minor">XSim · repeticiones con imágenes registradas y validación de la cadena completa.</p>
     </div>`,
-    `Fuentes · ${link("datos registrados")} · reportes Vivado y resumen XSim`,
-    "<p>Vivado informa los márgenes de setup y hold del diseño ruteado. La prueba XSim repite las mismas imágenes y el mismo estado inicial. El registro físico conserva los tiempos observados para el conjunto ensayado.</p>");
+    `Fuentes · ${link("DOE final",evidenceFile("DoE_02/Resultado_final/corridas.jsonl"))} · reportes Vivado y resumen XSim`,
+    "<p>Vivado informa WNS +0,022 ns y WHS +0,035 ns en los caminos analizados, con cero extremos fallidos. La cobertura parcial de E/S y la ausencia de evidencia CDC limitan la aceptación integral. La ocupación corresponde al bitstream ensayado; la latencia es experimental y no una cota garantizada.</p>");
 
   add("estado","Evidencia del entorno experimental",group[5],"Determinación de actitud en lógica programable dentro del banco G5.",
     `<div class="twocol"><div class="stack"><h3>Implementación y banco</h3>${kv([["Implementación","Cadena QVGA → cuaternión operativa a 125 MHz."],["Geometría",`Modelo del G5 a ${optics.distanceMm} mm, 48 rayos de referencia y normalización Q15.`],["Adquisición",`${pilot.images}/${pilot.n} imágenes completas · media ${f(pilot.capture.mean,2)} ms desde el inicio de lectura.`]])}</div>
-    <div class="stack"><h3>Ensayo físico y simulación</h3>${kv([["Exactitud",`RMSE ${f(rmse,3)}° sobre ${valid} actitudes evaluables.`],["Procesamiento",`Media ${f(proc.mean,3)} ms · máximo observado ${f(proc.max,3)} ms.`],["XSim","Repeticiones con imágenes registradas y validación de la cadena completa."]])}
-    <span class="status-pill">Alcance experimental controlado · Arty Z7-10</span></div></div>`,
+    <div class="stack"><h3>Ensayo físico y simulación</h3>${kv([["Exactitud",`RMSE nominal ${f(rmse,3)}° sobre ${valid} estimaciones; referencia independiente pendiente.`],["Procesamiento",`Media ${f(proc.mean,3)} ms · máximo observado ${f(proc.max,3)} ms.`],["XSim","Repeticiones con imágenes registradas y validación de la cadena completa."]])}
+    <span class="status-pill">Implementación demostrada en banco · aceptación integral indeterminada</span></div></div>`,
     `Fuentes · ${link("Registros del entorno G5 y LAP")} · reportes Vivado y XSim`,
-    "<p>Concluir con las mediciones del banco, los resultados de procesamiento y el alcance experimental del diseño.</p>");
+    "<p>La cadena se ejecutó en PL en el banco controlado. El RMSE nominal y el tiempo post-BRAM están bajo sus límites numéricos; la aceptación integral permanece indeterminada por las limitaciones de referencia comprobada, contraste de asociaciones y fallas de adquisición.</p>");
 
   const methods=["banco","generador","doe-02","doe"].map(id=>deck.splice(deck.findIndex(entry=>entry.id===id),1)[0]);
   deck.splice(deck.findIndex(entry=>entry.id==="lap-01"),0,...methods);
