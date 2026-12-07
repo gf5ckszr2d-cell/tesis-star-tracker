@@ -1,0 +1,7 @@
+# Mantener las huellas de los archivos del banco que se cotejan con la campa?a.
+/output/g5_anclaje_interior/tesis_definitiva.bit -text
+/Documentacion/Ensayos_G5/DoE_02/matriz_provisional.csv -text
+/Tesis_definitiva/Integracion_estelar/06_preparar_banco/vitis_fuentes/cargar_disparo_pc.tcl -text
+/Tesis_definitiva/Integracion_estelar/06_preparar_banco/disparo_pc/entrega/receptor_tesis_banco.elf -text
+/Tesis_definitiva/Integracion_estelar/06_preparar_banco/disparo_pc/entrega/ps7_init.tcl -text
+/BANCO_G5.cmd text eol=crlf
