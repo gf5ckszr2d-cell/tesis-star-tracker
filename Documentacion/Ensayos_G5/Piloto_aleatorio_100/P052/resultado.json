@@ -1,0 +1,122 @@
+{
+  "foto": 52,
+  "ancho": 320,
+  "alto": 240,
+  "centroides": 9,
+  "desborde": false,
+  "coincidencias": 0,
+  "lista_centroides": [
+    {
+      "indice": 0,
+      "x": 287.1015625,
+      "y": 0.2890625,
+      "area": 11,
+      "intensidad": 766
+    },
+    {
+      "indice": 1,
+      "x": 92.140625,
+      "y": 25.921875,
+      "area": 90,
+      "intensidad": 9922
+    },
+    {
+      "indice": 2,
+      "x": 239.60546875,
+      "y": 59.2109375,
+      "area": 92,
+      "intensidad": 10899
+    },
+    {
+      "indice": 3,
+      "x": 139.046875,
+      "y": 110.57421875,
+      "area": 110,
+      "intensidad": 14381
+    },
+    {
+      "indice": 4,
+      "x": 54.17578125,
+      "y": 117.1484375,
+      "area": 96,
+      "intensidad": 10724
+    },
+    {
+      "indice": 5,
+      "x": 260.640625,
+      "y": 152.71484375,
+      "area": 90,
+      "intensidad": 10963
+    },
+    {
+      "indice": 6,
+      "x": 182.25390625,
+      "y": 183.0078125,
+      "area": 104,
+      "intensidad": 12777
+    },
+    {
+      "indice": 7,
+      "x": 90.875,
+      "y": 201.734375,
+      "area": 94,
+      "intensidad": 10490
+    },
+    {
+      "indice": 8,
+      "x": 291.23828125,
+      "y": 225.375,
+      "area": 64,
+      "intensidad": 6527
+    }
+  ],
+  "asociaciones": [],
+  "valida": false,
+  "cuaternion": null,
+  "latencia": {
+    "captura": {
+      "ciclos": 16660001,
+      "ms": 133.280008
+    },
+    "centroides": {
+      "ciclos": 393179,
+      "ms": 3.145432
+    },
+    "identificacion": {
+      "ciclos": 159322,
+      "ms": 1.274576
+    },
+    "triad": {
+      "ciclos": 2,
+      "ms": 1.6e-05
+    },
+    "total": {
+      "ciclos": 17212504,
+      "ms": 137.700032
+    }
+  },
+  "muestreo": true,
+  "escena": {
+    "pose": {
+      "yaw": -1.28,
+      "pitch": -13.3,
+      "roll": 49.12
+    },
+    "optics": {
+      "distanceMm": 190,
+      "focalX": 548.4,
+      "focalY": 555.5
+    },
+    "patternId": "g5-concentrado-48-s530-d24-v4",
+    "guias": false,
+    "orden": 527,
+    "version": 22,
+    "desplazamiento_mm": {
+      "x": -6.6,
+      "y": 8.6
+    }
+  },
+  "actitud": null,
+  "comparacion": null,
+  "fecha": "2026-12-06T18:01:11.031868"
+}
